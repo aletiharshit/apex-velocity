@@ -1,3 +1,4 @@
+import {venue} from "./venue.ts"
 import {vehicle} from "./vehicle.ts"
 import {
   DynamicTexture,
@@ -159,8 +160,7 @@ export async function create(canvas: HTMLCanvasElement) {
     new TransformNode("studio", s),
   );
   stage.receiveShadows = true;
-  box(paint("70874a"), 0, -0.12, 0, 1600, 0.2, 1600, track).receiveShadows =
-    true;
+  const asphalt=venue(s,track,paint)
   function strip(
     mat: PBRMaterial,
     a: number,
@@ -186,13 +186,8 @@ export async function create(canvas: HTMLCanvasElement) {
     );
     m.receiveShadows = true;
   }
-  strip(paint("43464c"), -8, 8, 0);
-  const gravel = paint("bfab8d");
   for (const side of [-1, 1]) {
     strip(white, side * 7.48, side * 7.68, 0.012);
-    strip(gravel, side * 8, side * 14, 0);
-    strip(silver, side * 14, side * 14, 0, 1);
-    strip(black, side * 14, side * 14, 1, 1.5);
     for (let i = 0; i < N; i += 4)
       strip(i % 8 ? white : red, side * 7.7, side * 8.55, 0.018, 0, i, 4);
   }
@@ -223,32 +218,35 @@ export async function create(canvas: HTMLCanvasElement) {
         track,
       );
   }
-  const mountain = paint("617586");
-  for (let i = 0; i < 54; i++) {
-    const a = i * 2.4;
-    put(
-      B.CreateCylinder(
-        "peak",
-        {
-          diameterTop: 18,
-          diameterBottom: 345,
-          height: 130 + 90 * Math.sin(i * 12),
-          tessellation: 7,
-        },
-        s,
-      ),
-      mountain,
-      120 + 570 * Math.sin(a),
-      0,
-      570 * Math.cos(a),
-      track,
-    );
+
+  const concrete=paint('aaa69e'),shade=paint('30363c'),light=paint('ede8d3')
+  light.emissiveColor=new Color3(.65,.61,.55)
+  for(let i=0;i<20;i++){
+   const z=i*6-5
+   box(concrete,16.7,2.84,z,.55,5.7,.32,track)
+   box(shade,16.92,1.55,z+3,.12,3.1,5.5,track)
+   for(let j=0;j<4;j++)box(silver,16.8,1+j*.49,z+3,.12,.045,5.4,track)
+   box(black,16.36,5.89,z,1.7,.18,6,track)
+   box(light,15.49,5.66,z,.09,.07,5.7,track)
+   box(silver,-26,6.2,z,.18,12.4,.18,track)
+   box(shade,-21,11.3,z,13,.19,6,track).rotation.z=-.105
+   box(white,-14.53,10.57,z,.19,.61,6,track)
+   box(silver,-20.4,10.58,z,11.7,.14,.14,track)
+   for(let j=0;j<5;j++)box(shade,-17-j*1.5,1.59+j*.64,z,1.4,.14,6,track)
   }
+  for(let i=0;i<14;i++){
+   const p=segments[i*64]
+   const x=p.x+p.tz*17,z=p.z-p.tx*17
+   box(silver,x,7,z,.17,14,.17,track)
+   box(shade,x,14,z,3,1.2,.32,track)
+   for(let j=0;j<5;j++)box(light,x-1.2+j*.6,14,z-.18,.5,.92,.04,track)
+  }
+  for(let j=1;j<=3;j++)sign(String(j*50),1.92,1.02,-12,1.28,176-j*50,track)
   for (const mat of s.materials) {
     const group = track
       .getChildMeshes()
       .filter((m): m is Mesh => m instanceof Mesh && m.material === mat);
-    if (group.length > 1) {
+    if (group.length > 1 && mat.name!=="111215") {
       const merged = Mesh.MergeMeshes(group, true, true)!;
       merged.parent = track;
       merged.receiveShadows = true;
