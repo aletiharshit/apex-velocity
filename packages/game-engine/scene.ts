@@ -1,3 +1,4 @@
+import {vehicle} from "./vehicle.ts"
 import {
   DynamicTexture,
   StandardMaterial,
@@ -101,131 +102,7 @@ export async function create(canvas: HTMLCanvasElement) {
       parent,
     );
   }
-  function oval(
-    mat: PBRMaterial,
-    x: number,
-    y: number,
-    z: number,
-    diameterX: number,
-    diameterY: number,
-    diameterZ: number,
-  ) {
-    return put(
-      B.CreateSphere(
-        "shell",
-        { diameterX, diameterY, diameterZ, segments: 14 },
-        s,
-      ),
-      mat,
-      x,
-      y,
-      z,
-    );
-  }
-  box(black, 0, 0.13, -0.36, 1.64, 0.1, 3.25);
-  oval(red, 0, 0.39, -0.08, 0.88, 0.66, 4.38);
-  oval(red, 0, 0.64, -1, 0.59, 1.03, 1.65);
-  oval(black, 0, 1, -0.54, 0.34, 0.23, 0.21);
-  oval(black, 0, 0.68, 0.24, 0.62, 0.22, 1.02);
-  oval(gold, 0, 0.84, 0.07, 0.39, 0.42, 0.42);
-  oval(glass, 0, 0.88, 0.19, 0.396, 0.15, 0.29);
-  box(red, 0, 0.35, 1.68, 0.36, 0.21, 1.65).rotation.x = 0.14;
-  box(white, 0, 0.46, 1.74, 0.087, 0.012, 1.52).rotation.x = 0.14;
-  box(red, 0, 0.96, -2.1, 1.85, 0.11, 0.38);
-  box(black, 0, 0.75, -2.09, 1.86, 0.09, 0.44);
-  box(black, 0, 0.51, -2.09, 0.09, 0.67, 0.12);
-  box(red, 0, 0.35, -2.18, 0.16, 0.16, 0.06);
-  for (let i = 0; i < 3; i++)
-    box(
-      i === 1 ? red : black,
-      0,
-      0.12 + 0.07 * i,
-      2.48 - i * 0.16,
-      1.98,
-      0.05,
-      0.22,
-    ).rotation.x = 0.19;
-  const wheel = put(
-    B.CreateTorus("steering", { diameter: 0.32, thickness: 0.035 }, s),
-    black,
-    0,
-    0.77,
-    0.64,
-  );
-  wheel.rotation.x = Math.PI / 2;
-  box(silver, 0, 0.79, 0.64, 0.27, 0.084, 0.04);
-  const wheels: { hub: TransformNode; rotor: TransformNode; z: number }[] = [];
-  for (const side of [-1, 1]) {
-    oval(red, side * 0.55, 0.39, -0.43, 0.59, 0.54, 2.32);
-    oval(black, side * 0.56, 0.43, 0.51, 0.46, 0.28, 0.52);
-    box(white, side * 0.77, 0.44, -0.43, 0.032, 0.058, 1.32);
-    box(red, side * 0.91, 0.85, -2.08, 0.045, 0.46, 0.52);
-    box(red, side * 0.97, 0.22, 2.35, 0.045, 0.29, 0.57);
-    box(black, side * 0.28, 0.89, 0.23, 0.042, 0.048, 0.85).rotation.y =
-      -side * 0.21;
-    box(red, side * 0.59, 0.77, 0.68, 0.22, 0.11, 0.14);
-    for (const z of [-1.66, 1.64]) {
-      const hub = new TransformNode("axle", s);
-      hub.parent = car;
-      hub.position.set(side * 0.84, 0.36, z);
-      const rotor = new TransformNode("rotor", s);
-      rotor.parent = hub;
-      const width = z < 0 ? 0.43 : 0.34;
-      put(
-        B.CreateCylinder(
-          "slick",
-          { diameter: 0.72, height: width, tessellation: 40 },
-          s,
-        ),
-        rubber,
-        0,
-        0,
-        0,
-        rotor,
-      ).rotation.z = Math.PI / 2;
-      for (const r of [0.54, 0.43, 0.16]) {
-        put(
-          B.CreateTorus(
-            "rim",
-            {
-              diameter: r,
-              thickness: r === 0.54 ? 0.014 : 0.038,
-              tessellation: 32,
-            },
-            s,
-          ),
-          r === 0.54 ? gold : silver,
-          (side * width) / 2,
-          0,
-          0,
-          rotor,
-        ).rotation.z = Math.PI / 2;
-      }
-      for (let i = 0; i < 5; i++)
-        box(
-          black,
-          side * (width / 2 + 0.01),
-          0,
-          0,
-          0.03,
-          0.41,
-          0.03,
-          rotor,
-        ).rotation.x = (i * Math.PI) / 5;
-      for (const a of [-1, 1])
-        box(
-          black,
-          side * 0.54,
-          0.35,
-          z + a * 0.22,
-          0.86,
-          0.05,
-          0.06,
-        ).rotation.y = side * a * 0.56;
-      wheels.push({ hub, rotor, z });
-    }
-  }
-  box(black, 0, 0.84, 0.69, 0.035, 0.2, 0.04);
+  const updateCar=await vehicle(s,car)
   function sign(
     label: string,
     width: number,
@@ -258,7 +135,7 @@ export async function create(canvas: HTMLCanvasElement) {
     panel.parent = parent;
     panel.position.set(x, y, z);
   }
-  sign("A P E X", 1.78, 0.205, 0, 0.936, -2.301, car);
+  sign("A P E X", 1.16, .127, 0, .873, -2.455, car);
   sign("APEX  VELOCITY", 27, 3.4, 0, 7, 110, track);
   for (const side of [-1, 1]) {
     box(black, side * 13.8, 4, 110, 0.45, 8, 0.45, track);
@@ -400,11 +277,7 @@ export async function create(canvas: HTMLCanvasElement) {
       car.position.set(menu ? 0 : c.x, 0, menu ? 0 : c.z);
       car.rotation.y = menu ? 0 : c.heading;
       sun.position.copyFrom(car.position).addInPlaceFromFloats(-10, 20, -8);
-      for (const { hub, rotor, z } of wheels) {
-        rotor.rotation.x = c.spin;
-        if (z > 0) hub.rotation.y = c.steer * 0.24;
-      }
-      wheel.rotation.y = c.steer;
+      updateCar(c,!menu&&cockpit)
       const ratio = e.getAspectRatio(cam);
       cam.fov = menu ? 0.59 : ratio < 1 ? 1.24 : 0.98;
       if (menu) {
@@ -417,10 +290,10 @@ export async function create(canvas: HTMLCanvasElement) {
         const f = new V(Math.sin(c.heading), 0, Math.cos(c.heading));
         cam.position
           .copyFrom(car.position)
-          .addInPlace(f.scale(cockpit ? 0.33 : -7.8));
-        cam.position.y = cockpit ? 1.035 : 2.74;
+          .addInPlace(f.scale(cockpit ? -.054 : -7.8));
+        cam.position.y = cockpit ? .954 : 2.74;
         const target = car.position.add(f.scale(cockpit ? 15 : 7));
-        target.y = cockpit ? 0.76 : 0.52;
+        target.y = cockpit ? -.49 : 0.52;
         cam.setTarget(target);
       }
       s.render();

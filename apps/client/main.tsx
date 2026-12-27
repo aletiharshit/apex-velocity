@@ -107,8 +107,8 @@ function render() {
           <div style={{ width: car.rpm / 150 + "%" }} />
         </div>
         <div className="touch">
-          {pedal("ArrowLeft", "❮")}
-          {pedal("ArrowRight", "❯")}
+          {pedal("ArrowLeft", "<")}
+          {pedal("ArrowRight", ">")}
           <span />
           {pedal("ArrowDown", "Brake")}
           {pedal("ArrowUp", "GAS")}
@@ -265,3 +265,4 @@ create(canvas)
       "Unable to load the circuit. Enable hardware acceleration and WebGL 2 or WebGPU, then reload.";
     render();
   });
+

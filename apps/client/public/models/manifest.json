@@ -1,0 +1,22 @@
+[
+  {
+    "name": "AV01-hero.glb",
+    "source": "tools/blender/av01.py",
+    "license": "Original project asset",
+    "triangles": 53208,
+    "lod": 0,
+    "textures": "Runtime weave, paint and telemetry",
+    "animation": "Hub, Wheel, Wet, Slick, Flap, Driver and Yoke nodes, runtime transforms",
+    "optimization": "Material batches, uncompressed GLB"
+  },
+  {
+    "name": "AV01-mobile.glb",
+    "source": "tools/blender/av01.py",
+    "license": "Original project asset",
+    "triangles": 27600,
+    "lod": 1,
+    "textures": "Runtime weave, paint and telemetry",
+    "animation": "Hub, Wheel, Wet, Slick, Flap, Driver and Yoke nodes, runtime transforms",
+    "optimization": "Material batches, uncompressed GLB"
+  }
+]

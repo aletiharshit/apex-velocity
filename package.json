@@ -12,6 +12,7 @@
   "author": "",
   "dependencies": {
     "@babylonjs/core": "^8.56.2",
+    "@babylonjs/loaders": "^8.56.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "playwright": "^1.66.1",
