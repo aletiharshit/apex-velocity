@@ -21,9 +21,10 @@ import {
   PBRMaterial,
   Mesh,
 } from "@babylonjs/core";
-import { segments, N, project } from "../track-system/index.ts";
+import { ridge, type Circuit } from "../track-system/index.ts";
 import type { Car } from "../vehicle-physics/index.ts";
-export async function create(canvas: HTMLCanvasElement) {
+export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
+ const {N,segments,project}=layout
   async function engine() {
     try {
       if (
@@ -224,7 +225,7 @@ export async function create(canvas: HTMLCanvasElement) {
       combined.parent = stage;
     }
   }
-  const asphalt = venue(s, track, paint);
+  const asphalt = venue(s, track, paint,layout);
   function strip(
     mat: PBRMaterial,
     a: number,
@@ -303,7 +304,7 @@ export async function create(canvas: HTMLCanvasElement) {
       box(shade, -17 - j * 1.5, 1.59 + j * 0.64, z, 1.4, 0.14, 6, track);
   }
   for (let i = 0; i < 14; i++) {
-    const p = segments[i * 64];
+    const p = segments[Math.floor(i*N/14)];
     const x = p.x + p.tz * 17,
       z = p.z - p.tx * 17;
     box(silver, x, 7, z, 0.17, 14, 0.17, track);

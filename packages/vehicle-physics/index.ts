@@ -1,10 +1,15 @@
-import { project, N, segments } from "../track-system/index.ts";
+import { ridge, type Circuit } from "../track-system/index.ts";
 export const dt = 1 / 120;
 export const limits = [0, 103, 143, 180, 213, 245, 276, 303, 340];
 export class Car {
   x = 0;
   z = 0;
-  heading = Math.atan2(segments[0].tx, segments[0].tz);
+  heading:number
+  #track:Circuit
+  constructor(track=ridge){
+    this.#track=track
+    this.heading=Math.atan2(track.segments[0].tx,track.segments[0].tz)
+  }
   speed = 0;
   steer = 0;
   gear = 1;
@@ -22,6 +27,7 @@ export class Car {
     if (g >= 1 && g <= 8 && this.speed * 3.6 <= limits[g]) this.gear = g;
   }
   step(input: number, gas: boolean, brake: boolean, auto = true) {
+    const {project}=this.#track
     if (!this.started && !gas) return;
     this.started = true;
     this.time += dt;
@@ -82,6 +88,7 @@ export class Car {
     this.progress(s.index);
   }
   progress(next: number) {
+    const {N}=this.#track
     const forward = (next - this.index + N) % N;
     const target = ((this.gate * N) / 8) % N;
     const gap = (target - this.index + N) % N;

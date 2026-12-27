@@ -2,10 +2,16 @@ import { servicePose } from "../../packages/game-engine/service.ts";
 import { createRoot } from "react-dom/client";
 import { create } from "../../packages/game-engine/scene.ts";
 import { Car, dt } from "../../packages/vehicle-physics/index.ts";
-import { road, length } from "../../packages/track-system/index.ts";
+import { ridge } from "../../packages/track-system/index.ts";
 import "./style.css";
+import "./panels.css"
+import {Circuits,pb,type Setup} from "./Circuits"
+import {entry,loadCircuit} from "../../packages/track-system/catalog.ts"
+let active=ridge,laps=0,loading=false
+let total=0
+
 const root = createRoot(document.querySelector("#root")!);
-const canvas = document.createElement("canvas");
+let canvas = document.createElement("canvas");
 document.body.prepend(canvas);
 const climates = ["Day", "Sunset", "Heavy rain", "Night"];
 const presets = ["Low", "Medium", "High", "Ultra", "Cinematic"];
@@ -16,7 +22,7 @@ let game: Awaited<ReturnType<typeof create>>,
   mode = "menu",
   settings = false,
   cockpit = false,
-  auto = true,
+  auto = localStorage.gears!=="manual",
   quality = matchMedia("(pointer:coarse)").matches ? 0 : 2,
   error = "",
   acc = 0;
@@ -29,7 +35,8 @@ const change = (next: string) => {
   render();
 };
 function restart() {
-  car = new Car();
+  car = new Car(active);total=0;
+  localStorage.recent=JSON.stringify([active.id,...JSON.parse(localStorage.recent||'[]').filter((id:string)=>id!==active.id)].slice(0,6))
   change("drive");
 }
 function action(code: string) {
@@ -41,7 +48,7 @@ function action(code: string) {
     return;
   }
   if (code === "KeyP" || code === "Escape") {
-    if (mode !== "menu") change(mode === "drive" ? "paused" : "drive");
+    if (["paused","drive"].includes(mode)) change(mode === "drive" ? "paused" : "drive");
   } else if (mode === "drive") {
     if (code === "KeyC") cockpit = !cockpit;
     if (!auto && ["KeyQ", "KeyE"].includes(code))
@@ -50,7 +57,7 @@ function action(code: string) {
   }
 }
 window.onkeydown = (e) => {
-  if (e.code.startsWith("Arrow")) e.preventDefault();
+  if(mode==="circuits")return; if (e.code.startsWith("Arrow")) e.preventDefault();
   if (!e.repeat) {
     held.add(e.code);
     action(e.code);
@@ -81,11 +88,10 @@ const time = (t: number) =>
   Number.isFinite(t)
     ? new Date(Math.round(t * 1000)).toISOString().slice(14, 23)
     : "--:--.---";
-const points = road.map((p) => p.x + "," + -p.z).join(" ");
 function render() {
   const menu = mode === "menu";
   root.render(
-    serviceTime >= 0 ? (
+    loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{id:active.id,laps,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>FINISH</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
       <>
         <div className="clock">
           GARAGE　 /　 WHEEL SERVICE
@@ -105,7 +111,7 @@ function render() {
     ) : mode === "drive" ? (
       <>
         <div className="clock">
-          LAP {car.lap}　 •　 GATE {car.gate - 1}/8
+          LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8
           <strong>{time(car.time)}</strong>BEST　{time(car.best)}
         </div>
         <div className="tools">
@@ -114,20 +120,20 @@ function render() {
           </button>
           <button onClick={() => change("paused")}>Ⅱ</button>
         </div>
-        <svg viewBox="-50 -300 350 610">
+        <svg viewBox={active.view}>
           <polygon
-            points={points}
+            points={active.points}
             fill="none"
             stroke="white"
-            strokeWidth="13"
+            strokeWidth={active.span*.024}
           />
           <circle
             cx={car.x}
             cy={-car.z}
-            r="22"
+            r={active.span*.046}
             fill="#ff2037"
             stroke="white"
-            strokeWidth="6"
+            strokeWidth={active.span*.009}
           />
         </svg>
         <div
@@ -180,7 +186,7 @@ function render() {
               </button>
               <button
                 onClick={() => {
-                  auto = !auto;
+                  auto = !auto;localStorage.gears=auto?"auto":"manual";
                   render();
                 }}
               >
@@ -210,7 +216,7 @@ function render() {
                   </h1>
                   <label>Beyond the Limit.</label>
                   <p>
-                    RIDGE CIRCUIT　 /　 {(length / 1000).toFixed(2)} KM　 /　
+                    {entry(active.id)?.name.toUpperCase()}　 /　 {(active.length / 1000).toFixed(2)} KM　 /　
                     {climates[climate].toUpperCase()}
                   </p>
                 </>
@@ -224,7 +230,7 @@ function render() {
                   <button
                     className="primary"
                     disabled={!game}
-                    onClick={menu ? restart : () => change("drive")}
+                    onClick={menu ? ()=>{laps=0;restart()} : () => change("drive")}
                   >
                     {!game
                       ? "Preparing circuit…"
@@ -232,6 +238,7 @@ function render() {
                         ? "Start time trial　 ›"
                         : "Resume　 ›"}
                   </button>
+                  {menu&&<button disabled={!game} onClick={()=>change("circuits")}>Circuits</button>}
                   {menu && (
                     <button
                       disabled={!game}
@@ -279,8 +286,19 @@ function render() {
     ),
   );
 }
-render();
-create(canvas)
+async function runRace(v:Setup){
+ laps=v.laps;auto=v.auto;climate=v.weather;localStorage.gears=auto?"auto":"manual"
+ if(active.id!==v.id){loading=true;render();try{await switchTrack(v.id)}catch{loading=false;error="Circuit loading failed. Reload to retry.";change("menu");return}}
+ loading=false;restart()
+}
+async function switchTrack(id:string){
+ const layout=await loadCircuit(id)
+ game.e.stopRenderLoop();game.e.dispose()
+ const fresh=document.createElement('canvas');canvas.replaceWith(fresh);canvas=fresh
+ active=layout;car=new Car(active)
+ await boot()
+}
+function boot(){return create(canvas,active)
   .then((g) => {
     game = g;
     g.quality(quality);
@@ -299,6 +317,9 @@ create(canvas)
             key("KeyS", "ArrowDown"),
             auto,
           );
+          if(car.started)total+=dt
+          if(car.best<pb(active.id))localStorage.setItem('best:'+active.id,String(car.best))
+          if(laps&&car.lap>laps){change("finish");break}
           acc -= dt;
         }
         if (now - hud > 35) {
@@ -313,10 +334,12 @@ create(canvas)
         if (priorPhase !== servicePose(serviceTime).phase) render();
       }
       last = now;
-      g.draw(car, mode === "menu", cockpit, climate, Math.min(5, serviceTime));
+      g.draw(car, mode === "menu"||mode==="circuits", cockpit, climate, Math.min(5, serviceTime));
     });
   })
-  .catch((e) => {
+}
+render()
+boot().catch((e) => {
     console.error(e);
     error =
       "Unable to load the circuit. Enable hardware acceleration and WebGL 2 or WebGPU, then reload.";

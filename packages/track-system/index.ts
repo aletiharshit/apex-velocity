@@ -14,7 +14,7 @@ const anchors = [
   [50, -200],
   [0, -135],
 ];
-export const road = anchors.flatMap((_, i, a) =>
+const ridgeRoad = anchors.flatMap((_, i, a) =>
   Array.from({ length: 64 }, (_, j) => {
     const t = j / 64;
     function axis(k: number) {
@@ -31,16 +31,17 @@ export const road = anchors.flatMap((_, i, a) =>
     return { x: axis(0), z: axis(1) };
   }),
 );
-export const N = road.length;
-export const segments = road.map(({ x, z }, i) => {
+export function circuit(id:string,road:{x:number,z:number}[],theme='ridge'){
+const N = road.length;
+const segments = road.map(({ x, z }, i) => {
   const b = road[(i + 1) % N],
     dx = b.x - x,
     dz = b.z - z,
     len = Math.hypot(dx, dz);
   return { x, z, len, tx: dx / len, tz: dz / len };
 });
-export const length = segments.reduce((a, b) => a + b.len, 0);
-export function project(x: number, z: number) {
+const length = segments.reduce((a, b) => a + b.len, 0);
+function project(x: number, z: number) {
   let best = Infinity,
     index = 0,
     offset = 0;
@@ -58,3 +59,12 @@ export function project(x: number, z: number) {
   }
   return { index, offset, ...segments[index] };
 }
+
+const xs=road.map(p=>p.x),zs=road.map(p=>-p.z),x=Math.min(...xs),z=Math.min(...zs),w=Math.max(...xs)-x,h=Math.max(...zs)-z
+const span=Math.max(w,h),pad=span*.09
+if(N%8||!road.length||segments.some(p=>!Number.isFinite(p.len)||p.len<.05||p.len>6))throw Error('Invalid circuit '+id)
+return {id,theme,road,segments,N,length,project,span,view:[x-pad,z-pad,w+2*pad,h+2*pad].join(' '),points:road.filter((_,i)=>i%3===0).map(p=>p.x+','+-p.z).join(' ')}
+}
+export type Circuit=ReturnType<typeof circuit>
+export const ridge=circuit('ridge',ridgeRoad)
+export const {N,road,segments,length,project}=ridge

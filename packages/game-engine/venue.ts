@@ -13,12 +13,14 @@ import {
   VertexBuffer,
   PBRMaterial,
 } from "@babylonjs/core";
-import { segments, N, project } from "../track-system/index.ts";
+import { ridge, type Circuit } from "../track-system/index.ts";
 export function venue(
   s: Scene,
   track: TransformNode,
   paint: (hex: string, metal?: number, rough?: number) => PBRMaterial,
+  layout:Circuit=ridge,
 ) {
+ const {N,segments,project}=layout
   const coarse = matchMedia("(pointer:coarse)").matches;
   const size = coarse ? "1k" : "2k";
   function map(file: string, scale = 1) {
