@@ -48,7 +48,7 @@ export class Car {
     this.cut=Math.max(0,this.cut-dt);this.lock=Math.max(0,this.lock-dt)
     if(!this.started&&!gas)return
     this.started=true;this.time+=dt
-    const v=this.speed,reverse=this.gear<0,off=Math.abs(project(this.x,this.z).offset)>8
+    const v=this.speed,reverse=this.gear<0,surface=project(this.x,this.z,this.index),off=Math.abs(surface.offset)>surface.width
     const throttle=this.limiter&&v>=80/3.6?0:Number(gas)
     const braking=Math.max(Number(brake),this.limiter&&v>22.3?.68:0)
     const rpm=revs(this.gear,v)
@@ -81,9 +81,9 @@ export class Car {
     this.spin+=direction*dt*this.speed/.36
     this.x+=direction*Math.sin(this.heading)*this.speed*dt
     this.z+=direction*Math.cos(this.heading)*this.speed*dt
-    const s = project(this.x, this.z);
-    if (Math.abs(s.offset) > 12.85) {
-      const correction = s.offset - Math.sign(s.offset) * 12.75;
+    const s = project(this.x, this.z,this.index);
+    if (Math.abs(s.offset) > s.wall-1.15) {
+      const correction = s.offset - Math.sign(s.offset) * (s.wall-1.25);
       this.x -= correction * s.tz;
       this.z += correction * s.tx;
       const tangent = Math.atan2(s.tx, s.tz);

@@ -143,6 +143,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     panel.position.set(x, y, z);
   }
   sign("A P E X", 1.16, 0.127, 0, 0.873, -2.455, car);
+  const straight=segments.slice(0,Math.ceil(125*N/layout.length)).every(p=>Math.abs(p.x)<2)
+ if(straight){
   sign("APEX  VELOCITY", 27, 3.4, 0, 7, 110, track);
   for (const side of [-1, 1]) {
     box(black, side * 13.8, 4, 110, 0.45, 8, 0.45, track);
@@ -152,6 +154,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
         box(white, side * 3 + j * 1.4, 0.017, z, 0.1, 0.015, 1.3, track);
       box(white, side * 3, 0.017, z + 0.6, 2.9, 0.015, 0.1, track);
     }
+  }
   }
   car.getChildMeshes().forEach((m) => shadows.addShadowCaster(m, false));
 
@@ -238,7 +241,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     const paths = (a > b ? [b, a] : [a, b]).map((d, j) =>
       Array.from({ length: count + 1 }, (_, k) => {
         const p = segments[(start + k) % N];
-        return new V(p.x + p.tz * d, y + j * h, p.z - p.tx * d);
+        const off=d+Math.sign(d)*(p.width-8)
+        return new V(p.x + p.tz * off,p.y+y + j * h,p.z-p.tx*off);
       }),
     );
     const m = put(
@@ -267,7 +271,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       0.55,
       track,
     );
-  for (let i = 0; i < 10; i++) {
+  if(straight)for (let i = 0; i < 10; i++) {
     box(glass, 22, 3, i * 12, 10, 6, 11.8, track);
     box(white, 22, 6, i * 12, 12, 0.4, 12, track);
     box(red, 16.9, 3.7, i * 12, 0.2, 0.42, 12, track);
@@ -288,7 +292,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     shade = paint("30363c"),
     light = paint("ede8d3");
   light.emissiveColor = new Color3(0.65, 0.61, 0.55);
-  for (let i = 0; i < 20; i++) {
+  if(straight)for (let i = 0; i < 20; i++) {
     const z = i * 6 - 5;
     box(concrete, 16.7, 2.84, z, 0.55, 5.7, 0.32, track);
     box(shade, 16.92, 1.55, z + 3, 0.12, 3.1, 5.5, track);
@@ -307,15 +311,30 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     const p = segments[Math.floor(i*N/14)];
     const x = p.x + p.tz * 17,
       z = p.z - p.tx * 17;
-    box(silver, x, 7, z, 0.17, 14, 0.17, track);
-    box(shade, x, 14, z, 3, 1.2, 0.32, track);
+    if(project(x,z).distance<15)continue;box(silver, x, 7+p.y, z, 0.17, 14, 0.17, track);
+    box(shade, x, 14+p.y, z, 3, 1.2, 0.32, track);
     for (let j = 0; j < 5; j++)
-      box(light, x - 1.2 + j * 0.6, 14, z - 0.18, 0.5, 0.92, 0.04, track);
+      box(light, x - 1.2 + j * 0.6, 14+p.y, z - 0.18, 0.5, 0.92, 0.04, track);
   }
-  for (let j = 1; j <= 3; j++) {
+  if(straight)for (let j = 1; j <= 3; j++) {
     sign(String(j * 50), 1.92, 1.02, -12, 1.28, 176 - j * 50, track);
     box(silver, -12, 0.6, 176.08 - j * 50, 0.09, 1.2, 0.08, track);
   }
+  const windowMat=paint("283849",.48,.25)
+ const accent=paint(layout.theme==='yamuna'?'ec8428':layout.theme==='stripes'?'1763bb':layout.sand?'d8b483':'b32634')
+ const density=layout.buildings?11:layout.sand?75:142
+ for(let j=8;j<N;j+=density){
+   const p=segments[j],side=j%3?1:-1,d=side*(39+Math.sin(j*31)*10)
+   const x=p.x+p.tz*d,z=p.z-p.tx*d
+   if(project(x,z).distance<28||Math.abs(x)<38&&Math.abs(z)<145)continue
+   const floors=layout.buildings?3+Math.floor(11*Math.abs(Math.sin(j))):1
+   const h=p.y+floors*3.4
+   const heading=Math.atan2(p.tx,p.tz)
+   const facade=layout.theme==='oldtown'||layout.theme==='harbour'?concrete:windowMat
+   box(facade,x,h/2,z,10,h,16,track).rotation.y=heading
+   for(let level=0;level<floors;level++)box(level===0?accent:concrete,x,h-3.4*level,z,10.6,.32,16.5,track).rotation.y=heading
+   if(layout.theme==='neon'||layout.theme==='skyline')box(light,x,h+.32,z,10.9,.29,16.7,track).rotation.y=heading
+ }
   for (const mat of s.materials) {
     const group = track
       .getChildMeshes()
@@ -360,7 +379,10 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       stage.setEnabled(menu);
       s.clearColor = menu || mode === 3 ? night : sky;
       s.fogMode = menu ? 0 : Scene.FOGMODE_EXP2;
-      car.position.set(menu ? 0 : c.x, 0, menu ? 0 : c.z);
+      const surface=project(c.x,c.z,c.index)
+      const base=menu?0:surface.y
+      car.rotation.x=menu?0:surface.pitch
+      car.position.set(menu?0:c.x,base,menu?0:c.z);
       car.rotation.y = menu ? 0 : c.heading;
       sun.position
         .copyFrom(car.position)
@@ -390,7 +412,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
             nod) *
           (1 - Math.exp(-dt * 7));
         previous = c.speed;
-        const offset = Math.abs(project(c.x, c.z).offset);
+        const offset = Math.abs(surface.offset);
         const vibration =
           Math.min(c.speed / 55, 1) *
           Math.sin(c.spin * 1.53) *
@@ -413,6 +435,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
         const target = car.position.add(f.scale(cockpit ? 15 : 7));
         target.y = cockpit ? -0.49 - nod * 12 : 0.57;
         if(rear){cam.position.copyFrom(car.position).addInPlace(f.scale(-2.5));cam.position.y=1.32;target.copyFrom(car.position).subtractInPlace(f.scale(16));target.y=.88}
+        cam.position.y+=base+(cockpit?0:surface.pitch*6)
+        target.y+=base-surface.pitch*(cockpit?15:7)
         cam.setTarget(target);
       }
       animateService(serviceTime);

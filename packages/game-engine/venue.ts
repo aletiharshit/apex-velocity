@@ -21,7 +21,9 @@ export function venue(
   layout:Circuit=ridge,
 ) {
  const {N,segments,project}=layout
-  const coarse = matchMedia("(pointer:coarse)").matches;
+  const {theme,sand,buildings}=layout
+ const forest=['ardenne','forest','woodland','tropic','park'].includes(theme)
+ const coarse = matchMedia("(pointer:coarse)").matches;
   const size = coarse ? "1k" : "2k";
   function map(file: string, scale = 1) {
     const t = new Texture("/maps/" + file + ".jpg", s);
@@ -38,12 +40,12 @@ export function venue(
   asphalt.useRoughnessFromMetallicTextureGreen = true;
   asphalt.useMetallnessFromMetallicTextureBlue = true;
   asphalt.useAmbientOcclusionFromMetallicTextureRed = true;
-  const grass = paint("a7b68a"),
+  const grass = paint(sand?"d7bc90":buildings?"858794":"a7b68a"),
     gravel = paint("b1a38d"),
     steel = paint("929ba5", 0.42, 0.42);
-  grass.albedoTexture = map("grass_ground_diff_1k", 90);
+  grass.albedoTexture = map(sand||buildings?"gravel_ground_01_diff_1k":"grass_ground_diff_1k", 420);
   gravel.albedoTexture = map("gravel_ground_01_diff_1k");
-  const ground = B.CreateGround("infield", { width: 1600, height: 1600 }, s);
+  const ground = B.CreateGround("infield", { width: 9200, height: 9200 }, s);
   ground.parent = track;
   ground.position.y = -0.018;
   ground.material = grass;
@@ -65,12 +67,17 @@ export function venue(
   function along(d: number, y: number, variation = (i: number) => 0) {
     return Array.from({ length: N + 1 }, (_, i) => {
       const p = segments[i % N],
-        a = d + variation(i % N);
-      return new V(p.x + p.tz * a, y, p.z - p.tx * a);
+        a = (Math.abs(d)>=13?d+Math.sign(d)*(p.wall-14):Math.abs(d)===8?Math.sign(d)*p.width:d)+variation(i % N);
+      return new V(p.x + p.tz * a, p.y+y, p.z - p.tx * a);
     });
   }
   ribbon([along(-8, 0), along(8, 0)], asphalt, 6.85);
-  const stain = paint("111215");
+  const bank=paint(sand?'967456':'606f50')
+ if(layout.height||theme==='bridge')for(const side of [-1,1]){
+ const edge=along(14*side,-.005)
+ ribbon([edge,edge.map((v,i)=>new V(v.x,theme==='bridge'?v.y-.65:-.02,v.z))],bank)
+ }
+ const stain = paint("111215");
   stain.alpha = 0.115;
   stain.disableDepthWrite = true;
   const meshTex = new DynamicTexture("chainlink", 128, s, true);
@@ -127,9 +134,9 @@ export function venue(
       post.parent = track;
       post.material = steel;
       post.position.set(
-        p.x + side * 14.09 * p.tz,
-        1.93,
-        p.z - side * 14.09 * p.tx,
+        p.x + side * (p.wall+.09) * p.tz,
+        1.93+p.y,
+        p.z - side * (p.wall+.09) * p.tx,
       );
     }
   }
@@ -137,7 +144,7 @@ export function venue(
     const profile = (high: boolean) =>
       Array.from({ length: 481 }, (_, i) => {
         const a = (i * Math.PI) / 240,
-          r = 438 + layer * 125;
+          r = Math.max(layout.span*1.75,438) + layer * 125;
         const h =
           55 +
           layer * 24 +
@@ -152,7 +159,7 @@ export function venue(
       paint(["354941", "465c59", "627378"][layer]),
     );
   }
-  let seed = 328;
+  let seed = [...layout.id].reduce((x,c)=>x*5+c.charCodeAt(0),328)%2147483647;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let variant = 0; variant < 2; variant++) {
     const mat = new StandardMaterial("tree", s);
@@ -166,12 +173,12 @@ export function venue(
     // Keep separate spatial cells so frustum culling can skip whole groves.
     const cells = new Map<number, number[]>();
 
-    for (let i = 0; i < (coarse ? 300 : 620); i++) {
-      const x = rand() * 750 - 246,
-        z = rand() * 750 - 375;
+    for (let i = 0; i < (coarse ? 450 : 900)*(forest?2:sand?.09:buildings?.36:1); i++) {
+      const p=segments[Math.floor(rand()*N)],d=(rand()>.5?1:-1)*(24+rand()*140)
+      const x=p.x+p.tz*d,z=p.z-p.tx*d;
       if (
         (x > -36 && x < 36 && z > -32 && z < 158) ||
-        Math.abs(project(x, z).offset) < 24
+        project(x, z).distance < 24
       )
         continue;
       const h = 7 + rand() * 14;
