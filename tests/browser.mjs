@@ -26,7 +26,7 @@ try {
       errors.push(e);
     });
     page.on("console", (m) => {
-      if (m.type() === "error") console.log(m.text().slice(0, 200));
+      if (m.type() === "error") console.log(m.text().slice(0, 800));
     });
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
@@ -83,6 +83,16 @@ try {
     await click("Ⅱ");
     await click("Restart");
     assert.equal(await page.locator(".speed b").innerText(), "0");
+    if(!mobile){
+    for(const mode of ['sunset','rain','night']){
+    await click("Ⅱ");await click("Settings");await click(/Conditions/);await click("Back");await click('Restart')
+    if(mode==='sunset')await page.keyboard.press('c')
+    await page.keyboard.down('w')
+    await page.waitForTimeout(2300)
+    await snap(mode)
+    await page.keyboard.up('w')
+    }
+    }
     assert.equal(errors.length, 0);
     await page.close();
     console.log("passed", mobile ? "touch" : "keyboard");
@@ -91,3 +101,5 @@ try {
   await browser.close();
   server.httpServer.close();
 }
+
+

@@ -6,7 +6,7 @@ import "./style.css";
 const root = createRoot(document.querySelector("#root")!);
 const canvas = document.createElement("canvas");
 document.body.prepend(canvas);
-let game: Awaited<ReturnType<typeof create>>,
+const climates=['Day','Sunset','Heavy rain','Night'];let climate=0;let game: Awaited<ReturnType<typeof create>>,
   car = new Car(),
   mode = "menu",
   settings = false,
@@ -129,6 +129,7 @@ function render() {
           {settings ? (
             <>
               <h2>SETTINGS</h2>
+<button onClick={()=>{climate=(climate+1)%4;render()}}>Conditions {climates[climate]}</button>
               <button
                 onClick={() => {
                   low = !low;
@@ -171,7 +172,7 @@ function render() {
                   <label>Beyond the Limit.</label>
                   <p>
                     RIDGE CIRCUIT　 /　 {(length / 1000).toFixed(2)} KM　 /　
-                    DRY
+                    {climates[climate].toUpperCase()}
                   </p>
                 </>
               ) : (
@@ -256,7 +257,7 @@ create(canvas)
         }
       }
       last = now;
-      g.draw(car, mode === "menu", cockpit);
+      g.draw(car, mode === "menu", cockpit,climate);
     });
   })
   .catch((e) => {

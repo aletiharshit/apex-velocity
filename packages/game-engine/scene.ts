@@ -1,3 +1,5 @@
+import {conditions} from "./weather.ts"
+import {lighting} from "./light.ts"
 import {venue} from "./venue.ts"
 import {vehicle} from "./vehicle.ts"
 import {
@@ -43,9 +45,9 @@ export async function create(canvas: HTMLCanvasElement) {
     cam = new FreeCamera("view", new V(), s);
   cam.minZ = 0.04;
   cam.maxZ = 1500;
-  new HemisphericLight("sky", new V(0, 1, 0), s).intensity = 1.4;
+  new HemisphericLight("sky", new V(0, 1, 0), s).intensity = .27;
   const sun = new DirectionalLight("sun", new V(0.5, -1, 0.42), s);
-  sun.intensity = 3;
+  sun.intensity = 2.35;
   sun.shadowFrustumSize = 16;
   sun.shadowMinZ = 1;
   sun.shadowMaxZ = 60;
@@ -103,6 +105,7 @@ export async function create(canvas: HTMLCanvasElement) {
       parent,
     );
   }
+  const setLighting=lighting(s,car)
   const updateCar=await vehicle(s,car)
   function sign(
     label: string,
@@ -115,7 +118,7 @@ export async function create(canvas: HTMLCanvasElement) {
   ) {
     const tex = new DynamicTexture(
       label,
-      { width: 1024, height: 128 },
+      { width: width<3&&height>.5?256:1024, height: 128 },
       s,
       false,
     );
@@ -241,7 +244,7 @@ export async function create(canvas: HTMLCanvasElement) {
    box(shade,x,14,z,3,1.2,.32,track)
    for(let j=0;j<5;j++)box(light,x-1.2+j*.6,14,z-.18,.5,.92,.04,track)
   }
-  for(let j=1;j<=3;j++)sign(String(j*50),1.92,1.02,-12,1.28,176-j*50,track)
+  for(let j=1;j<=3;j++){sign(String(j*50),1.92,1.02,-12,1.28,176-j*50,track);box(silver,-12,.6,176.08-j*50,.09,1.2,.08,track)}
   for (const mat of s.materials) {
     const group = track
       .getChildMeshes()
@@ -256,7 +259,7 @@ export async function create(canvas: HTMLCanvasElement) {
     night = new Color4(0.065, 0.068, 0.08, 1);
   s.fogColor = new Color3(0.76, 0.84, 0.91);
   s.fogDensity = 0.0026;
-  let orbit = 0;
+  let orbit=0; const weather=conditions(s,car,sun,asphalt)
   return {
     e,
     backend: e instanceof WebGPUEngine ? "WebGPU" : "WebGL 2",
@@ -267,15 +270,16 @@ export async function create(canvas: HTMLCanvasElement) {
       s.shadowsEnabled = !low;
       e.resize();
     },
-    draw(c: Car, menu: boolean, cockpit: boolean) {
+    draw(c: Car, menu: boolean, cockpit: boolean,mode=0) {
+      setLighting(menu,mode)
       track.setEnabled(!menu);
       stage.setEnabled(menu);
-      s.clearColor = menu ? night : sky;
+      s.clearColor = menu||mode===3 ? night : sky;
       s.fogMode = menu ? 0 : Scene.FOGMODE_EXP2;
       car.position.set(menu ? 0 : c.x, 0, menu ? 0 : c.z);
       car.rotation.y = menu ? 0 : c.heading;
-      sun.position.copyFrom(car.position).addInPlaceFromFloats(-10, 20, -8);
-      updateCar(c,!menu&&cockpit)
+      sun.position.copyFrom(car.position).subtractInPlace(sun.direction.scale(20));weather(menu?0:mode,c.speed)
+      updateCar(c,!menu&&cockpit,mode===2)
       const ratio = e.getAspectRatio(cam);
       cam.fov = menu ? 0.59 : ratio < 1 ? 1.24 : 0.98;
       if (menu) {
@@ -298,3 +302,4 @@ export async function create(canvas: HTMLCanvasElement) {
     },
   };
 }
+
