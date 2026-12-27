@@ -1,0 +1,2 @@
+# Asset provenance
+The AV–01, Ridge Circuit, trackside geometry, colours and lettering are original procedural work for this project. No commercial models, team logos, recordings, survey or map data are included. Fonts resolve locally through CSS. The Blender blockout uses Blender primitives. Dependency licenses are supplied by the respective packages installed from package-lock.json. Review them before distribution.

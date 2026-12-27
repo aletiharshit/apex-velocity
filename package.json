@@ -1,0 +1,26 @@
+{
+  "name": "apex-velocity",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "dev": "vite apps/client",
+    "build": "tsc --noEmit && vite build apps/client",
+    "smoke": "node tests/browser.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "dependencies": {
+    "@babylonjs/core": "^8.56.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "type": "module",
+  "private": true
+}
