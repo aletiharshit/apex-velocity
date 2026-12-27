@@ -1,3 +1,4 @@
+import {gearText} from '../vehicle-physics/index.ts'
 import "@babylonjs/loaders/glTF/2.0";
 import "@babylonjs/loaders/glTF";
 import {
@@ -160,7 +161,7 @@ export async function vehicle(s: Scene, car: TransformNode) {
     }
     ctx.fillStyle = "#efffff";
     ctx.font = "bold 104px Arial";
-    ctx.fillText(String(c.gear), 20, 119);
+    ctx.fillText(gearText(c.gear), 20, 119);
     ctx.font = "bold 54px Arial";
     ctx.fillText(String(speed), 105, 88);
     ctx.fillStyle = "#68deff";

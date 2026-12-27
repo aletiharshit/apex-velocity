@@ -17,3 +17,5 @@
 .setup{grid-template-columns:1fr 1fr;align-items:center;gap:5vw}
 .setup svg{height:45vh}
 @media(max-width:660px){.setup{display:block}.setup svg{height:22vh}.panel{padding:22px}.panel input{font-size:16px}}
+
+.driveExtras{display:none}@media(pointer:coarse),(max-width:800px){.driveExtras{display:flex;position:absolute;bottom:25%;right:max(3%,env(safe-area-inset-right))}.touch{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}.clock{font-size:8px}}

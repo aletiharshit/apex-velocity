@@ -354,7 +354,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       shadows.mapSize = [512, 512, 1024, 2048, 4096][level];
       e.resize();
     },
-    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1) {
+    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false) {
       setLighting(menu, mode);
       track.setEnabled(!menu);
       stage.setEnabled(menu);
@@ -412,6 +412,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
           : 2.43 + vibration * 0.5;
         const target = car.position.add(f.scale(cockpit ? 15 : 7));
         target.y = cockpit ? -0.49 - nod * 12 : 0.57;
+        if(rear){cam.position.copyFrom(car.position).addInPlace(f.scale(-2.5));cam.position.y=1.32;target.copyFrom(car.position).subtractInPlace(f.scale(16));target.y=.88}
         cam.setTarget(target);
       }
       animateService(serviceTime);

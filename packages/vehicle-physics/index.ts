@@ -1,6 +1,15 @@
 import { ridge, type Circuit } from "../track-system/index.ts";
 export const dt = 1 / 120;
-export const limits = [0, 103, 143, 180, 213, 245, 276, 303, 340];
+export const finalDrive=4.1
+export const ratios=[0,4.82,3.47,2.76,2.33,2.03,1.80,1.64,1.46]
+const drive=(gear:number)=>finalDrive*(gear<0?10:ratios[gear])
+export const gearText=(gear:number)=>gear<0?'R':gear===0?'N':String(gear)
+export const revs=(gear:number,v:number)=>v*drive(gear)*30/(Math.PI*.36)
+function torque(rpm:number){
+ const t=rpm/15000
+ return 390+155*Math.sin(Math.PI*t)-95*Math.pow(t,6)
+}
+export type Command='up'|'down'|'neutral'|'reverse'|'drive'
 export class Car {
   x = 0;
   z = 0;
@@ -22,59 +31,56 @@ export class Car {
   gate = 1;
   started = false;
   spin = 0;
-  shift(by: number) {
-    const g = this.gear + by;
-    if (g >= 1 && g <= 8 && this.speed * 3.6 <= limits[g]) this.gear = g;
+
+  cut=0;lock=0;limiter=false;lastLap=0;splits:number[]=[]
+  command(cmd:Command){
+   if(cmd==='up'||cmd==='down'){this.shift(cmd==='up'?1:-1);return}
+   if(this.speed>.25)return
+   this.speed=0;this.gear=cmd==='neutral'?0:cmd==='reverse'?-1:1;this.cut=.08;this.lock=.2
   }
-  step(input: number, gas: boolean, brake: boolean, auto = true) {
+  shift(by:number){
+   const next=this.gear+by
+   if(this.lock>0||Math.abs(by)!==1||next<1||next>8||revs(next,this.speed)>14900)return
+   this.gear=next;this.cut=by>0?.047:.067;this.lock=.18
+  }
+  step(input:number,gas:boolean|number,brake:boolean|number,auto=true){
     const {project}=this.#track
-    if (!this.started && !gas) return;
-    this.started = true;
-    this.time += dt;
-    const v = this.speed,
-      k = v * 3.6;
-    if (auto)
-      this.shift(
-        k > limits[this.gear] * 0.976
-          ? 1
-          : k < limits[this.gear - 1] * 0.87
-            ? -1
-            : 0,
-      );
-    const ratio = k / limits[this.gear];
-    this.rpm = Math.max(4000, Math.min(15000, ratio * 15000));
-    const off = Math.abs(project(this.x, this.z).offset) > 8;
+    this.cut=Math.max(0,this.cut-dt);this.lock=Math.max(0,this.lock-dt)
+    if(!this.started&&!gas)return
+    this.started=true;this.time+=dt
+    const v=this.speed,reverse=this.gear<0,off=Math.abs(project(this.x,this.z).offset)>8
+    const throttle=this.limiter&&v>=80/3.6?0:Number(gas)
+    const braking=Math.max(Number(brake),this.limiter&&v>22.3?.68:0)
+    const rpm=revs(this.gear,v)
+    if(auto&&this.gear>0){
+     const nextRPM=revs(this.gear+1,v)
+     const peak=torque(nextRPM)*drive(this.gear+1)>torque(rpm)*drive(this.gear)
+     if(!braking&&throttle&&rpm>(off?12900:throttle<.65?12100:peak?13300:14500))this.shift(1)
+     else if(this.gear>1&&revs(this.gear-1,v)<(braking?14100:throttle>.7?12300:10700)&&rpm<11000)this.shift(-1)
+    }
+    const spinRPM=revs(this.gear,v)
+    this.rpm=this.gear===0?4000+throttle*11000:Math.min(15000,Math.max(4000,spinRPM))
+    const direction=reverse?-1:1
     // Assisted bicycle model. Forces in N, mass 800 kg, friction circle in m/s².
     const grip = (off ? 0.48 : 1.58) * (9.81 + 0.003 * v * v);
     this.steer += Math.max(-4 * dt, Math.min(4 * dt, input - this.steer));
     const angle = (this.steer * 0.41) / (1 + 0.0019 * v * v);
     // Reserve longitudinal grip under braking, even at full steering lock.
-    const cornerLimit = brake ? grip * 0.78 : grip;
+    const cornerLimit = braking ? grip * 0.78 : grip;
     const lateral = Math.max(
       -cornerLimit,
       Math.min(cornerLimit, (v * v * Math.tan(angle)) / 3.55),
     );
     const available = Math.sqrt(Math.max(0, grip * grip - lateral * lateral));
-    const thrust =
-      gas && ratio < 1
-        ? Math.min(
-            14500,
-            (600000 * (0.76 + 0.24 * Math.sin(Math.PI * ratio))) /
-              Math.max(v, 1),
-          )
-        : 0;
-    const accel = brake
-      ? -Math.min(46, available)
-      : Math.min(available, thrust / 800);
-    this.speed = Math.max(
-      0,
-      v +
-        dt * (accel - 0.00085 * v * v - (off ? 4 + 0.14 * v : gas ? 0.2 : 1.7)),
-    );
-    this.heading += (dt * lateral) / Math.max(0.1, v);
-    this.spin += (dt * this.speed) / 0.36;
-    this.x += Math.sin(this.heading) * this.speed * dt;
-    this.z += Math.cos(this.heading) * this.speed * dt;
+
+    const thrust=this.cut||spinRPM>=15000?0:throttle*torque(this.rpm)*drive(this.gear)*.94/.36
+    const coast=(1-throttle)*Math.min(4,drive(this.gear)*.126)
+    const accel=braking?-Math.min(46*braking,available):Math.min(available,thrust/800)
+    this.speed=Math.max(0,v+dt*(accel-.00085*v*v-(off?4+.14*v:.2)-coast))
+    this.heading+=direction*dt*lateral/Math.max(.1,v)
+    this.spin+=direction*dt*this.speed/.36
+    this.x+=direction*Math.sin(this.heading)*this.speed*dt
+    this.z+=direction*Math.cos(this.heading)*this.speed*dt
     const s = project(this.x, this.z);
     if (Math.abs(s.offset) > 12.85) {
       const correction = s.offset - Math.sign(s.offset) * 12.75;
@@ -93,8 +99,9 @@ export class Car {
     const target = ((this.gate * N) / 8) % N;
     const gap = (target - this.index + N) % N;
     if (gap > 0 && gap <= forward && forward <= 3) {
+      if(this.gate%2===0){if(this.gate===2)this.splits=[];this.splits.push(this.time-this.splits.reduce((a,b)=>a+b,0))}
       if (++this.gate === 9) {
-        this.best = Math.min(this.best, this.time);
+        this.lastLap=this.time;this.best = Math.min(this.best, this.time);
         this.time = 0;
         this.lap++;
         this.gate = 1;

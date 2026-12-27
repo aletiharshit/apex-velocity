@@ -1,3 +1,9 @@
+import {gearText,type Command} from '../../packages/vehicle-physics/index.ts'
+import {Controls,keyName,sample,prefs,clickShift,enableAudio} from './Controls'
+let controls=false,hudOn=true,padDown=new Set<string>(),lastGear=1,contacts=0
+function toggleAuto(){auto=!auto;localStorage.gears=auto?"auto":"manual";render()}
+function command(cmd:Command){car.command(cmd)}
+window.addEventListener('pointerdown',enableAudio,{once:true})
 import { servicePose } from "../../packages/game-engine/service.ts";
 import { createRoot } from "react-dom/client";
 import { create } from "../../packages/game-engine/scene.ts";
@@ -40,7 +46,7 @@ function restart() {
   change("drive");
 }
 function action(code: string) {
-  if (serviceTime >= 0) {
+  if(controls)return; if (serviceTime >= 0) {
     if (code === "Escape") {
       serviceTime = -1;
       render();
@@ -50,20 +56,24 @@ function action(code: string) {
   if (code === "KeyP" || code === "Escape") {
     if (["paused","drive"].includes(mode)) change(mode === "drive" ? "paused" : "drive");
   } else if (mode === "drive") {
+    if(code==="KeyV")hudOn=!hudOn
+    if(code==="KeyN")command("neutral")
+    if(code==="KeyX")command(car.gear===1||car.gear>1?"reverse":"drive")
+    if(code==="KeyL")car.limiter=!car.limiter
     if (code === "KeyC") cockpit = !cockpit;
     if (!auto && ["KeyQ", "KeyE"].includes(code))
-      car.shift(code === "KeyQ" ? -1 : 1);
+      command(code==="KeyQ"?"down":"up");
     render();
   }
 }
 window.onkeydown = (e) => {
-  if(mode==="circuits")return; if (e.code.startsWith("Arrow")) e.preventDefault();
-  if (!e.repeat) {
-    held.add(e.code);
-    action(e.code);
-  }
-};
-window.onkeyup = (e) => held.delete(e.code);
+  if(controls||mode==="circuits"||e.ctrlKey||e.metaKey||e.altKey)return
+ const k=keyName(e.code)
+ if(!k)return
+ if(mode==="drive")e.preventDefault()
+ if(!e.repeat){held.add(k);action(k)}
+}
+window.onkeyup=e=>held.delete(keyName(e.code))
 window.onblur = () => {
   held.clear();
   if (mode === "drive") change("paused");
@@ -72,7 +82,7 @@ window.onresize = () => game?.e.resize();
 function pedal(code: string, label: string) {
   return (
     <button
-      onPointerDown={(e) => {
+      style={{transform:"scale("+prefs.size+")"}} onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         held.add(code);
       }}
@@ -91,7 +101,7 @@ const time = (t: number) =>
 function render() {
   const menu = mode === "menu";
   root.render(
-    loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{id:active.id,laps,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>FINISH</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
+    controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{id:active.id,laps,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>FINISH</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
       <>
         <div className="clock">
           GARAGE　 /　 WHEEL SERVICE
@@ -110,9 +120,9 @@ function render() {
       </>
     ) : mode === "drive" ? (
       <>
-        <div className="clock">
-          LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8
-          <strong>{time(car.time)}</strong>BEST　{time(car.best)}
+        <div className="clock" hidden={!hudOn}>
+          {entry(active.id)?.name}　 {climates[climate]}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8
+          <strong>{time(car.time)}</strong>BEST　{time(Math.min(car.best,pb(active.id)))}<br/>{auto?"AUTO":"MAN"}　{Math.round(car.rpm)} RPM {car.limiter?" · LIMIT":""}<br/>{car.splits.map(t=>t.toFixed(2)).join(" / ")}
         </div>
         <div className="tools">
           <button aria-label="Camera" onClick={() => action("KeyC")}>
@@ -120,7 +130,7 @@ function render() {
           </button>
           <button onClick={() => change("paused")}>Ⅱ</button>
         </div>
-        <svg viewBox={active.view}>
+        <svg style={{display:hudOn?"":"none"}} viewBox={active.view}>
           <polygon
             points={active.points}
             fill="none"
@@ -138,19 +148,20 @@ function render() {
         </svg>
         <div
           className="speed"
-          style={{ visibility: cockpit ? "hidden" : "visible" }}
+          style={{ visibility: cockpit||!hudOn ? "hidden" : "visible" }}
         >
-          <i>{car.gear}</i>
+          <i style={{background:car.rpm>13500?"#0c8":"#df1431"}}>{gearText(car.gear)}</i>
           <b>{Math.round(car.speed * 3.6)}</b> KM/H
           <div style={{ width: car.rpm / 150 + "%" }} />
         </div>
-        <div className="touch">
+        <div className="touch" style={{opacity:prefs.opacity,bottom:"max(env(safe-area-inset-bottom),"+prefs.margin+"%)"}}>
           {pedal("ArrowLeft", "<")}
           {pedal("ArrowRight", ">")}
           <span />
           {pedal("ArrowDown", "Brake")}
           {pedal("ArrowUp", "GAS")}
         </div>
+        <div className="driveExtras"><button onClick={()=>action("KeyX")}>{car.gear<=0?"D":"R"}</button><button onClick={()=>action("KeyN")}>N</button><button onClick={()=>action("KeyL")}>L</button></div>
         {!auto && (
           <div className="shift">
             <button onClick={() => action("KeyQ")}>−</button>
@@ -166,7 +177,7 @@ function render() {
         <section>
           {settings ? (
             <>
-              <h2>SETTINGS</h2>
+              <h2>SETTINGS</h2><button onClick={()=>{controls=true;render()}}>Driving controls</button>
               <button
                 onClick={() => {
                   climate = (climate + 1) % 4;
@@ -186,7 +197,7 @@ function render() {
               </button>
               <button
                 onClick={() => {
-                  auto = !auto;localStorage.gears=auto?"auto":"manual";
+                  toggleAuto();
                   render();
                 }}
               >
@@ -308,13 +319,16 @@ function boot(){return create(canvas,active)
     const key = (a: string, b: string) => held.has(a) || held.has(b);
     g.e.runRenderLoop(() => {
       const now = performance.now();
+      const pad=sample(),buttons=new Set(Object.entries(prefs.buttons).filter(([,i])=>pad.pad?.buttons[i]?.pressed).map(([k])=>k))
+      for(const k of buttons)if(!padDown.has(k))action(k)
+      padDown=buttons
       if (mode === "drive") {
         acc += Math.min(0.25, (now - last) / 1000);
         while (acc >= dt) {
           car.step(
-            +key("KeyD", "ArrowRight") - +key("KeyA", "ArrowLeft"),
-            key("KeyW", "ArrowUp"),
-            key("KeyS", "ArrowDown"),
+            Math.max(-1,Math.min(1,(+key("KeyD", "ArrowRight") - +key("KeyA", "ArrowLeft")+pad.axis)*prefs.sensitivity)),
+            Math.max(+key("KeyW", "ArrowUp"),pad.throttle)*prefs.gas,
+            Math.max(+key("KeyS", "ArrowDown"),pad.brake)*prefs.brake,
             auto,
           );
           if(car.started)total+=dt
@@ -322,6 +336,8 @@ function boot(){return create(canvas,active)
           if(laps&&car.lap>laps){change("finish");break}
           acc -= dt;
         }
+        if(car.gear!==lastGear){lastGear=car.gear;clickShift()}
+        if(contacts!==car.hits){contacts=car.hits;if(prefs.rumble&&contacts)pad.pad?.vibrationActuator?.playEffect("dual-rumble",{duration:120,strongMagnitude:.7,weakMagnitude:.4}).catch(()=>{})}
         if (now - hud > 35) {
           render();
           hud = now;
@@ -334,7 +350,7 @@ function boot(){return create(canvas,active)
         if (priorPhase !== servicePose(serviceTime).phase) render();
       }
       last = now;
-      g.draw(car, mode === "menu"||mode==="circuits", cockpit, climate, Math.min(5, serviceTime));
+      g.draw(car, mode === "menu"||mode==="circuits", cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"));
     });
   })
 }
