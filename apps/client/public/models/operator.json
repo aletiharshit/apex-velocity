@@ -1,0 +1,12 @@
+{
+  "name": "Operator.glb",
+  "license": "Original project asset",
+  "source": "tools/blender/operator.py",
+  "triangles": 23744,
+  "textures": "Material factors",
+  "lod": [
+    0
+  ],
+  "animation": "Torque, 150 frames at 30 fps, baked elbow IK",
+  "optimization": "One shared rig asset, uncompressed GLB"
+}

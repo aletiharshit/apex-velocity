@@ -8,3 +8,6 @@
 7. Content — licensed circuits, liveries, career, championships, replay, leaderboards and spatial audio.
 8. Release — device profiling, accessible controls, browser QA, PWA offline practice, security and deployment.
 Keep each milestone playable. Add tests alongside each new system.
+
+## Graphics branch checkpoint
+See VISUAL_PLAN.md and IMPLEMENTATION_STATUS.md. The AV–01 GLB, environmental art, lighting, visual weather, garage cameras, crew torque drill and initial scaling pass are reviewable. Remaining phase 2 work includes hard-surface finishing, terrain, atmospheric and reflection work, asset compression and profiling. The garage drill does not close phase 5.

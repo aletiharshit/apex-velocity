@@ -7,3 +7,5 @@ Read ROADMAP.md and IMPLEMENTATION_STATUS.md before editing. Keep Phase 1 runnab
 - packages/game-engine owns Babylon rendering. Preserve both graphics backends and the low mode. Use original or documented licensed assets.
 - Add server, shared, networking, weather, AI and rules packages when their roadmap phases need them. Avoid placeholder services and inactive controls.
 - Preserve the black, racing red, silver and white identity. Update status, tests and asset credits with each milestone.
+
+For graphics changes, preserve the named pivots and manifest contracts in tools/blender. Rebuild both AV–01 GLBs together. Recheck screenshots for halo clearance, hub alignment, legible timing and mobile control overlap. Keep the garage service state separate from race physics until a validated pit lane and service box exist.

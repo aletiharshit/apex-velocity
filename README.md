@@ -21,3 +21,21 @@ Run npm test for simulation checks, npm run build for TypeScript and bundling, t
 
 ## Asset pipeline
 Run blender --background --factory-startup --python tools/blender/blockout.py from the project root. This creates assets/models/AV01.glb for scale checks only. Import via Blender's glTF importer. Use metres, Z up, nose along negative Y, ground at zero and the origin between axles. Apply scale, use metallic-roughness PBR and keep Wheel_FL, Wheel_FR, Wheel_RL and Wheel_RR origins at hubs. Roll around local X and steer the front hubs around vertical. Verify axes on Babylon import before replacing the procedural runtime model. Credit every external asset in ASSET_LICENSES.md.
+
+## AV–01 graphics branch
+Use the graphics-overhaul checkout and run npm ci, npm run dev. Settings cycles through Day, Sunset, Heavy rain and Night. These change presentation only. Use Settings from Pause to change conditions without restarting. Low, Medium, High, Ultra and Cinematic adjust internal resolution and shadow budget. Coarse pointers start on Low with a smaller car and 1K asphalt maps. Desktop starts on High. The initial asset selection stays fixed until reload. Prefer landscape on small displays.
+
+Rebuild the runtime models with Blender 4.3.2 using the command below from the repository root. The older blockout script above is retained for historical scale checks only.
+
+    blender -b --factory-startup --python-exit-code 1 -P tools/blender/av01.py
+
+Commit both GLBs and their generated manifest together. The exporter converts design coordinates to Blender using (x, -forward, height). The Babylon loader converts glTF to left-handed scene space. Keep the mesh group prefixes in packages/game-engine/vehicle.ts. Run npm test to check exported triangles, normals, UVs, clearcoat and node names. See ASSET_LICENSES.md for environment map sources and tree generation. The scripts require no network access once the source assets are present.
+
+## Garage wheel service
+Choose Crew drill to watch a repeating, five-second wheel-nut check on the garage lift. Back or Esc exits the drill. The four skinned operator instances share a Blender clip. The browser synchronizes the lift, reach, torque check, withdrawal and release. The socket travel is authored for AV–01 hub positions. This is a garage animation study. Racing has no pit entry, tyre swap, stop strategy or safety clearance logic yet.
+
+Regenerate the original crew mesh and animation with
+
+    blender -b --factory-startup --python-exit-code 1 -P tools/blender/operator.py
+
+The first and last frames use the retracted pose. At full extension the socket reaches 708 mm forward and 460 mm above the floor. The two lift pads add 100 mm to the 360 mm axle height. Preserve the glTF skin and Tool translation channel. Re-run tests/service.test.ts after retargeting. For a higher-fidelity replacement, use an original or licensed clothed character with redistribution rights. A starting point for custom tailoring and rigging is Julien Kaspar’s CC BY 4.0 base mesh at https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/. Credit the artist, link the license and record modifications if used. Model the uniform, safety equipment and tools, retarget and bake the arm constraints at 30 fps, and export the same clip duration and local forward axis. Check contact in the garage before integration.

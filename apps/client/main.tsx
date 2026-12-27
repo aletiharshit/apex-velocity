@@ -1,3 +1,4 @@
+import { servicePose } from "../../packages/game-engine/service.ts";
 import { createRoot } from "react-dom/client";
 import { create } from "../../packages/game-engine/scene.ts";
 import { Car, dt } from "../../packages/vehicle-physics/index.ts";
@@ -6,13 +7,17 @@ import "./style.css";
 const root = createRoot(document.querySelector("#root")!);
 const canvas = document.createElement("canvas");
 document.body.prepend(canvas);
-const climates=['Day','Sunset','Heavy rain','Night'];let climate=0;let game: Awaited<ReturnType<typeof create>>,
+const climates = ["Day", "Sunset", "Heavy rain", "Night"];
+const presets = ["Low", "Medium", "High", "Ultra", "Cinematic"];
+let climate = 0;
+let serviceTime = -1;
+let game: Awaited<ReturnType<typeof create>>,
   car = new Car(),
   mode = "menu",
   settings = false,
   cockpit = false,
   auto = true,
-  low = matchMedia("(pointer:coarse)").matches,
+  quality = matchMedia("(pointer:coarse)").matches ? 0 : 2,
   error = "",
   acc = 0;
 const held = new Set<string>();
@@ -28,6 +33,13 @@ function restart() {
   change("drive");
 }
 function action(code: string) {
+  if (serviceTime >= 0) {
+    if (code === "Escape") {
+      serviceTime = -1;
+      render();
+    }
+    return;
+  }
   if (code === "KeyP" || code === "Escape") {
     if (mode !== "menu") change(mode === "drive" ? "paused" : "drive");
   } else if (mode === "drive") {
@@ -73,7 +85,24 @@ const points = road.map((p) => p.x + "," + -p.z).join(" ");
 function render() {
   const menu = mode === "menu";
   root.render(
-    mode === "drive" ? (
+    serviceTime >= 0 ? (
+      <>
+        <div className="clock">
+          GARAGE　 /　 WHEEL SERVICE
+          <strong>{servicePose(serviceTime).phase}</strong>
+        </div>
+        <div className="tools">
+          <button
+            onClick={() => {
+              serviceTime = -1;
+              render();
+            }}
+          >
+            Back
+          </button>
+        </div>
+      </>
+    ) : mode === "drive" ? (
       <>
         <div className="clock">
           LAP {car.lap}　 •　 GATE {car.gate - 1}/8
@@ -101,7 +130,10 @@ function render() {
             strokeWidth="6"
           />
         </svg>
-        <div className="speed">
+        <div
+          className="speed"
+          style={{ visibility: cockpit ? "hidden" : "visible" }}
+        >
           <i>{car.gear}</i>
           <b>{Math.round(car.speed * 3.6)}</b> KM/H
           <div style={{ width: car.rpm / 150 + "%" }} />
@@ -129,15 +161,22 @@ function render() {
           {settings ? (
             <>
               <h2>SETTINGS</h2>
-<button onClick={()=>{climate=(climate+1)%4;render()}}>Conditions {climates[climate]}</button>
               <button
                 onClick={() => {
-                  low = !low;
-                  game.quality(low);
+                  climate = (climate + 1) % 4;
                   render();
                 }}
               >
-                Graphics　{low ? "Low" : "High"}
+                Conditions {climates[climate]}
+              </button>
+              <button
+                onClick={() => {
+                  quality = (quality + 1) % presets.length;
+                  game.quality(quality);
+                  render();
+                }}
+              >
+                Graphics　{presets[quality]}
               </button>
               <button
                 onClick={() => {
@@ -193,6 +232,17 @@ function render() {
                         ? "Start time trial　 ›"
                         : "Resume　 ›"}
                   </button>
+                  {menu && (
+                    <button
+                      disabled={!game}
+                      onClick={() => {
+                        serviceTime = 0;
+                        render();
+                      }}
+                    >
+                      Crew drill
+                    </button>
+                  )}
                   {!menu && <button onClick={restart}>Restart</button>}
                   <button
                     disabled={!game}
@@ -233,7 +283,7 @@ render();
 create(canvas)
   .then((g) => {
     game = g;
-    g.quality(low);
+    g.quality(quality);
     render();
     let last = performance.now(),
       hud = 0;
@@ -256,8 +306,14 @@ create(canvas)
           hud = now;
         }
       }
+      if (serviceTime >= 0) {
+        const priorPhase = servicePose(serviceTime).phase;
+        serviceTime += Math.min(0.12, (now - last) / 1000);
+        if (serviceTime > 6) serviceTime = 0;
+        if (priorPhase !== servicePose(serviceTime).phase) render();
+      }
       last = now;
-      g.draw(car, mode === "menu", cockpit,climate);
+      g.draw(car, mode === "menu", cockpit, climate, Math.min(5, serviceTime));
     });
   })
   .catch((e) => {
@@ -266,4 +322,3 @@ create(canvas)
       "Unable to load the circuit. Enable hardware acceleration and WebGL 2 or WebGPU, then reload.";
     render();
   });
-

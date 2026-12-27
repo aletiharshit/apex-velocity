@@ -1,87 +1,198 @@
-import {Scene,MeshBuilder as B,TransformNode,Vector3 as V,Color3,Texture,DynamicTexture,StandardMaterial,Mesh,VertexBuffer,PBRMaterial} from '@babylonjs/core'
-import {segments,N,project} from '../track-system/index.ts'
-export function venue(s:Scene,track:TransformNode,paint:(hex:string,metal?:number,rough?:number)=>PBRMaterial){
- const coarse=matchMedia('(pointer:coarse)').matches
- const size=coarse?'1k':'2k'
- function map(file:string,scale=1){
- const t=new Texture('/maps/'+file+'.jpg',s);t.uScale=t.vScale=scale;t.anisotropicFilteringLevel=8;return t
- }
- const asphalt=paint('aeafb3',0,.86)
- asphalt.albedoTexture=map('asphalt_02_diff_'+size)
- asphalt.bumpTexture=map('asphalt_02_nor_gl_'+size);asphalt.bumpTexture.level=.32
- asphalt.metallicTexture=map('asphalt_02_arm_'+size)
- asphalt.useRoughnessFromMetallicTextureAlpha=false
- asphalt.useRoughnessFromMetallicTextureGreen=true
- asphalt.useMetallnessFromMetallicTextureBlue=true
- asphalt.useAmbientOcclusionFromMetallicTextureRed=true
- const grass=paint('a7b68a'),gravel=paint('b1a38d'),steel=paint('929ba5',.42,.42)
- grass.albedoTexture=map('grass_ground_diff_1k',90)
- gravel.albedoTexture=map('gravel_ground_01_diff_1k')
- const ground=B.CreateGround('infield',{width:1600,height:1600},s)
- ground.parent=track;ground.position.y=-.018;ground.material=grass
- function ribbon(points:V[][],mat:PBRMaterial|StandardMaterial,scale=1){
- const mesh=B.CreateRibbon('surface',{pathArray:points},s)
- mesh.parent=track;mesh.material=mat;mesh.receiveShadows=true
- const uv:number[]=[]
- for(const row of points)for(const p of row)uv.push(p.x/scale,p.z/scale)
- mesh.setVerticesData(VertexBuffer.UVKind,uv)
- return mesh
- }
- function along(d:number,y:number,variation=(i:number)=>0){
- return Array.from({length:N+1},(_,i)=>{
- const p=segments[i%N],a=d+variation(i%N)
- return new V(p.x+p.tz*a,y,p.z-p.tx*a)
- })
- }
- ribbon([along(-8,0),along(8,0)],asphalt,6.85)
- const stain=paint('111215');stain.alpha=.115;stain.disableDepthWrite=true
- const meshTex=new DynamicTexture('chainlink',128,s,true)
- const ctx=meshTex.getContext();ctx.strokeStyle='#34393b';ctx.lineWidth=2
- for(let i=-128;i<256;i+=16){
- ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+128,128);ctx.moveTo(i,0);ctx.lineTo(i-128,128);ctx.stroke()
- }
- meshTex.hasAlpha=true;meshTex.update();meshTex.wrapU=meshTex.wrapV=Texture.WRAP_ADDRESSMODE
- const net=new StandardMaterial('mesh',s);net.diffuseTexture=meshTex;net.useAlphaFromDiffuseTexture=true;net.backFaceCulling=false;net.specularColor=Color3.Black()
- for(const side of [-1,1]){
- const line=(i:number)=>3*Math.sin(10*Math.PI*i/N)+1.15*Math.sin(18*Math.PI*i/N)
- for(const width of [.44,.15])ribbon([along(side*.82-width,.004,line),along(side*.82+width,.004,line)],stain)
- ribbon([along(8*side,-.002),along(14*side,-.002)],gravel,3.8)
- const rails=Array.from({length:13},(_,j)=>along(side*(14+.063*Math.cos(j*Math.PI/2)),j*.086))
- ribbon(rails,steel)
- const fencing=ribbon([along(side*14,1),along(side*14,3.85)],net)
- fencing.setVerticesData(VertexBuffer.UVKind,[0,1].flatMap(j=>Array.from({length:N+1},(_,i)=>[i*2,j*3]).flat()))
- for(let i=0;i<N;i+=4){
- const p=segments[i],post=B.CreateBox('post',{width:.093,height:3.92,depth:.09},s)
- post.parent=track;post.material=steel;post.position.set(p.x+side*14.09*p.tz,1.93,p.z-side*14.09*p.tx)
- }
- }
- for(let layer=0;layer<3;layer++){
- const profile=(high:boolean)=>Array.from({length:481},(_,i)=>{
- const a=i*Math.PI/240,r=438+layer*125
- const h=55+layer*24+22*Math.sin(a*7+layer)+14*Math.sin(a*15)+6*Math.cos(41*a)+2*Math.sin(131*a)
- return new V(125+r*Math.cos(a),high?h:-1,r*Math.sin(a))
- })
- ribbon([profile(false),profile(true)],paint(['354941','465c59','627378'][layer]))
- }
- let seed=328
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let variant=0;variant<2;variant++){
- const mat=new StandardMaterial('tree',s)
- const tex=new Texture('/maps/oak'+variant+'.png',s)
- tex.hasAlpha=true;mat.diffuseTexture=tex;mat.emissiveTexture=tex;mat.emissiveColor=new Color3(.64,.69,.62);mat.disableLighting=true;mat.backFaceCulling=false
- const base=B.CreatePlane('grove',{size:1},s)
- base.material=mat
- for(let i=0;i<(coarse?300:620);i++){
- const x=rand()*750-246,z=rand()*750-375
- if(x>-36&&x<36&&z>-32&&z<158||Math.abs(project(x,z).offset)<24)continue
- const h=7+rand()*14
- for(let j=0;j<2;j++){
- const instance=base.createInstance('canopy')
- instance.parent=track;instance.position.set(x,h*.45,z)
- instance.scaling.set(h,h,h);instance.rotation.y=j*Math.PI/2+x
- }
- }
- base.isVisible=false
- }
- return asphalt
+import {
+  Scene,
+  Matrix,
+  Quaternion,
+  MeshBuilder as B,
+  TransformNode,
+  Vector3 as V,
+  Color3,
+  Texture,
+  DynamicTexture,
+  StandardMaterial,
+  Mesh,
+  VertexBuffer,
+  PBRMaterial,
+} from "@babylonjs/core";
+import { segments, N, project } from "../track-system/index.ts";
+export function venue(
+  s: Scene,
+  track: TransformNode,
+  paint: (hex: string, metal?: number, rough?: number) => PBRMaterial,
+) {
+  const coarse = matchMedia("(pointer:coarse)").matches;
+  const size = coarse ? "1k" : "2k";
+  function map(file: string, scale = 1) {
+    const t = new Texture("/maps/" + file + ".jpg", s);
+    t.uScale = t.vScale = scale;
+    t.anisotropicFilteringLevel = 8;
+    return t;
+  }
+  const asphalt = paint("aeafb3", 0, 0.86);
+  asphalt.albedoTexture = map("asphalt_02_diff_" + size);
+  asphalt.bumpTexture = map("asphalt_02_nor_gl_" + size);
+  asphalt.bumpTexture.level = 0.32;
+  asphalt.metallicTexture = map("asphalt_02_arm_" + size);
+  asphalt.useRoughnessFromMetallicTextureAlpha = false;
+  asphalt.useRoughnessFromMetallicTextureGreen = true;
+  asphalt.useMetallnessFromMetallicTextureBlue = true;
+  asphalt.useAmbientOcclusionFromMetallicTextureRed = true;
+  const grass = paint("a7b68a"),
+    gravel = paint("b1a38d"),
+    steel = paint("929ba5", 0.42, 0.42);
+  grass.albedoTexture = map("grass_ground_diff_1k", 90);
+  gravel.albedoTexture = map("gravel_ground_01_diff_1k");
+  const ground = B.CreateGround("infield", { width: 1600, height: 1600 }, s);
+  ground.parent = track;
+  ground.position.y = -0.018;
+  ground.material = grass;
+  function ribbon(
+    points: V[][],
+    mat: PBRMaterial | StandardMaterial,
+    scale = 1,
+  ) {
+    const mesh = B.CreateRibbon("surface", { pathArray: points }, s);
+    mesh.parent = track;
+    mesh.material = mat;
+    mesh.receiveShadows = true;
+    const uv: number[] = [];
+    for (const row of points)
+      for (const p of row) uv.push(p.x / scale, p.z / scale);
+    mesh.setVerticesData(VertexBuffer.UVKind, uv);
+    return mesh;
+  }
+  function along(d: number, y: number, variation = (i: number) => 0) {
+    return Array.from({ length: N + 1 }, (_, i) => {
+      const p = segments[i % N],
+        a = d + variation(i % N);
+      return new V(p.x + p.tz * a, y, p.z - p.tx * a);
+    });
+  }
+  ribbon([along(-8, 0), along(8, 0)], asphalt, 6.85);
+  const stain = paint("111215");
+  stain.alpha = 0.115;
+  stain.disableDepthWrite = true;
+  const meshTex = new DynamicTexture("chainlink", 128, s, true);
+  const ctx = meshTex.getContext();
+  ctx.strokeStyle = "#34393b";
+  ctx.lineWidth = 2;
+  for (let i = -128; i < 256; i += 16) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 128, 128);
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i - 128, 128);
+    ctx.stroke();
+  }
+  meshTex.hasAlpha = true;
+  meshTex.update();
+  meshTex.wrapU = meshTex.wrapV = Texture.WRAP_ADDRESSMODE;
+  const net = new StandardMaterial("mesh", s);
+  net.diffuseTexture = meshTex;
+  net.useAlphaFromDiffuseTexture = true;
+  net.backFaceCulling = false;
+  net.specularColor = Color3.Black();
+  for (const side of [-1, 1]) {
+    const line = (i: number) =>
+      3 * Math.sin((10 * Math.PI * i) / N) +
+      1.15 * Math.sin((18 * Math.PI * i) / N);
+    for (const width of [0.44, 0.15])
+      ribbon(
+        [
+          along(side * 0.82 - width, 0.004, line),
+          along(side * 0.82 + width, 0.004, line),
+        ],
+        stain,
+      );
+    ribbon([along(8 * side, -0.002), along(14 * side, -0.002)], gravel, 3.8);
+    const rails = Array.from({ length: 13 }, (_, j) =>
+      along(side * (14 + 0.063 * Math.cos((j * Math.PI) / 2)), j * 0.086),
+    );
+    ribbon(rails, steel);
+    const fencing = ribbon([along(side * 14, 1), along(side * 14, 3.85)], net);
+    fencing.setVerticesData(
+      VertexBuffer.UVKind,
+      [0, 1].flatMap((j) =>
+        Array.from({ length: N + 1 }, (_, i) => [i * 2, j * 3]).flat(),
+      ),
+    );
+    for (let i = 0; i < N; i += 4) {
+      const p = segments[i],
+        post = B.CreateBox(
+          "post",
+          { width: 0.093, height: 3.92, depth: 0.09 },
+          s,
+        );
+      post.parent = track;
+      post.material = steel;
+      post.position.set(
+        p.x + side * 14.09 * p.tz,
+        1.93,
+        p.z - side * 14.09 * p.tx,
+      );
+    }
+  }
+  for (let layer = 0; layer < 3; layer++) {
+    const profile = (high: boolean) =>
+      Array.from({ length: 481 }, (_, i) => {
+        const a = (i * Math.PI) / 240,
+          r = 438 + layer * 125;
+        const h =
+          55 +
+          layer * 24 +
+          22 * Math.sin(a * 7 + layer) +
+          14 * Math.sin(a * 15) +
+          6 * Math.cos(41 * a) +
+          2 * Math.sin(131 * a);
+        return new V(125 + r * Math.cos(a), high ? h : -1, r * Math.sin(a));
+      });
+    ribbon(
+      [profile(false), profile(true)],
+      paint(["354941", "465c59", "627378"][layer]),
+    );
+  }
+  let seed = 328;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let variant = 0; variant < 2; variant++) {
+    const mat = new StandardMaterial("tree", s);
+    const tex = new Texture("/maps/oak" + variant + ".png", s);
+    tex.hasAlpha = true;
+    mat.diffuseTexture = tex;
+    mat.emissiveTexture = tex;
+    mat.emissiveColor = new Color3(0.64, 0.69, 0.62);
+    mat.disableLighting = true;
+    mat.backFaceCulling = false;
+    // Keep separate spatial cells so frustum culling can skip whole groves.
+    const cells = new Map<number, number[]>();
+
+    for (let i = 0; i < (coarse ? 300 : 620); i++) {
+      const x = rand() * 750 - 246,
+        z = rand() * 750 - 375;
+      if (
+        (x > -36 && x < 36 && z > -32 && z < 158) ||
+        Math.abs(project(x, z).offset) < 24
+      )
+        continue;
+      const h = 7 + rand() * 14;
+      for (let j = 0; j < 2; j++) {
+        const cell =
+          Math.floor((x + 246) / 150) + 5 * Math.floor((z + 375) / 150);
+        const data = cells.get(cell) ?? [];
+        data.push(
+          ...Matrix.Compose(
+            new V(h, h, h),
+            Quaternion.RotationYawPitchRoll((j * Math.PI) / 2 + x, 0, 0),
+            new V(x, h * 0.45, z),
+          ).asArray(),
+        );
+        cells.set(cell, data);
+      }
+    }
+    for (const data of cells.values()) {
+      const base = B.CreatePlane("grove", { size: 1 }, s);
+      base.material = mat;
+      base.parent = track;
+      base.thinInstanceSetBuffer("matrix", new Float32Array(data), 16, true);
+    }
+  }
+  return asphalt;
 }

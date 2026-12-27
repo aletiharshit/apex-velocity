@@ -39,6 +39,13 @@ try {
     const snap = (name) =>
       page.screenshot({ path: "tests/results/" + name + ".jpg" });
     await snap("menu" + mobile);
+    if (!mobile) {
+      await click("Crew drill");
+      await page.getByText("Torque check").waitFor();
+      await snap("service");
+      await page.getByText("Clear", { exact: true }).waitFor();
+      await click("Back");
+    }
     if (mobile) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(400);
@@ -47,8 +54,7 @@ try {
     }
     await click("Settings");
     if (mobile) {
-      await click(/Graphics/);
-      await click(/Graphics/);
+      for (let i = 0; i < 5; i++) await click(/Graphics/);
     }
     await click("Back");
     await click(/Start time trial/);
@@ -82,16 +88,20 @@ try {
     await snap("cockpit" + mobile);
     await click("Ⅱ");
     await click("Restart");
-    assert.equal(await page.locator(".speed b").innerText(), "0");
-    if(!mobile){
-    for(const mode of ['sunset','rain','night']){
-    await click("Ⅱ");await click("Settings");await click(/Conditions/);await click("Back");await click('Restart')
-    if(mode==='sunset')await page.keyboard.press('c')
-    await page.keyboard.down('w')
-    await page.waitForTimeout(2300)
-    await snap(mode)
-    await page.keyboard.up('w')
-    }
+    assert.equal(await page.locator(".speed b").textContent(), "0");
+    {
+      for (const mode of ["sunset", "rain", "night"]) {
+        await click("Ⅱ");
+        await click("Settings");
+        await click(/Conditions/);
+        await click("Back");
+        await click("Restart");
+        if (mode === "sunset") await page.keyboard.press("c");
+        await page.keyboard.down("w");
+        await page.waitForTimeout(2300);
+        await snap(mode + (mobile ? "-touch" : ""));
+        await page.keyboard.up("w");
+      }
     }
     assert.equal(errors.length, 0);
     await page.close();
@@ -101,5 +111,3 @@ try {
   await browser.close();
   server.httpServer.close();
 }
-
-

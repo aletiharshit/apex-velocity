@@ -22,7 +22,7 @@ main,
 main {
   padding: 4vh 6vw;
   background:
-    linear-gradient(95deg, #08090df7, transparent 68%),
+    linear-gradient(95deg, #08090df7, #08090db5 30%, transparent 61%),
     linear-gradient(0deg, #060709, transparent 32%);
   display: flex;
   flex-direction: column;
