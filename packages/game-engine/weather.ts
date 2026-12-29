@@ -52,6 +52,37 @@ export function conditions(
   drops.color2 = new Color4(0.6, 0.72, 0.85, 0.52);
   drops.colorDead = new Color4(0.5, 0.6, 0.7, 0.06);
   drops.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+  // World-space tyre mist. Separate emitters leave their wakes behind the car.
+  const foam=new DynamicTexture("mist",64,s,false)
+  const brush=foam.getContext() as unknown as CanvasRenderingContext2D
+  const gradient=brush.createRadialGradient(32,32,0,32,32,32)
+  gradient.addColorStop(0,"#ffffff")
+  gradient.addColorStop(1,"#ffffff00")
+  brush.fillStyle=gradient
+  brush.fillRect(0,0,64,64)
+  foam.hasAlpha=true
+  foam.update()
+  const wakes=[-1,1].map(side=>{
+    const spray=new ParticleSystem("wheel mist",mobile?48:150,s)
+    spray.particleTexture=foam
+    spray.emitter=new Vector3()
+    spray.minEmitBox.set(-.14,0,-.1)
+    spray.maxEmitBox.set(.14,.08,.1)
+    spray.direction1.set(-1,.45,-.5)
+    spray.direction2.set(1,2,.5)
+    spray.updateSpeed=1/60
+    spray.minLifeTime=.07
+    spray.maxLifeTime=.14
+    spray.minSize=.34
+    spray.maxSize=.76
+    spray.addSizeGradient(0,.32)
+    spray.addSizeGradient(1,1.65)
+    spray.blendMode=ParticleSystem.BLENDMODE_STANDARD
+    spray.color1=new Color4(.72,.82,.95,.15)
+    spray.color2=new Color4(.53,.62,.69,.09)
+    spray.colorDead=new Color4(.62,.69,.78,0)
+    return {side,spray}
+  })
   let last = -1;
   return (mode: number, speed: number) => {
     const rain = mode === 2,
@@ -59,6 +90,15 @@ export function conditions(
       dusk = mode === 1;
     const forward = car.forward;
     if (rain) {
+      for(const {side,spray} of wakes){
+        const p=spray.emitter as Vector3
+        p.copyFrom(car.position).subtractInPlace(forward.scale(2.14)).addInPlace(car.right.scale(.8*side))
+        p.y+=.09
+        // Fade before the wake reaches the chase camera.
+        spray.maxLifeTime=Math.min(.35,3/Math.max(1,speed))
+        spray.minLifeTime=spray.maxLifeTime*.56
+        spray.emitRate=Math.min(mobile?95:290,Math.max(0,speed-3)*8)
+      }
       (drops.emitter as Vector3)
         .copyFrom(car.position)
         .addInPlace(forward.scale(speed * 0.34 + 1));
@@ -68,13 +108,14 @@ export function conditions(
       lamp.position.copyFrom(car.position).addInPlace(forward.scale(6)).y = 8;
     if (last === mode) return;
     last = mode;
+    for(const {spray} of wakes)if(rain)spray.start();else spray.stop()
     if (rain) drops.start();
     else drops.stop();
     lamp.setEnabled(night);
-    lamp.intensity = 139;
-    sun.intensity = night ? 0.6 : dusk ? 2.65 : rain ? 0.95 : 2.35;
+    lamp.intensity = 285;
+    sun.intensity = night ? 1.48 : dusk ? 2.65 : rain ? 0.95 : 2.35;
     sun.diffuse = night
-      ? new Color3(0.54, 0.64, 0.81)
+      ? new Color3(0.76, 0.82, 0.96)
       : dusk
         ? new Color3(1, 0.47, 0.21)
         : Color3.White();
@@ -83,9 +124,9 @@ export function conditions(
       dusk ? -0.29 : -1,
       dusk ? -0.4 : 0.42,
     );
-    s.fogDensity = rain ? 0.008 : night ? 0.006 : dusk ? 0.0038 : 0.0026;
+    s.fogDensity = rain ? 0.011 : night ? 0.006 : dusk ? 0.0038 : 0.0026;
     s.fogColor = night
-      ? new Color3(0.032, 0.048, 0.104)
+      ? new Color3(0.13, 0.16, 0.22)
       : dusk
         ? new Color3(0.98, 0.65, 0.46)
         : rain
@@ -95,7 +136,8 @@ export function conditions(
     road.albedoColor = Color3.FromHexString(
       rain ? "#969ca3" : "#aeafb3",
     ).toLinearSpace();
-    road.metallic = rain ? 0.18 : 0;
+    road.metallic = 0
+    road.clearCoat.bumpTexture=rain?road.bumpTexture:null
     road.clearCoat.isEnabled = true;
     road.clearCoat.intensity = rain ? 0.78 : 0;
     road.clearCoat.roughness = 0.18;

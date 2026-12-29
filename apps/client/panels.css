@@ -19,3 +19,39 @@
 @media(max-width:660px){.setup{display:block}.setup svg{height:22vh}.panel{padding:22px}.panel input{font-size:16px}}
 
 .driveExtras{display:none}@media(pointer:coarse),(max-width:800px){.driveExtras{display:flex;position:absolute;bottom:25%;right:max(3%,env(safe-area-inset-right))}.touch{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}.clock{font-size:8px}}
+
+.lobby{display:grid;grid-template-columns:1.2fr 1fr;gap:4vw;margin:3vh 0}.config{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.config select{display:block;width:100%;margin-top:6px}.row{background:#1b1f2a;padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #343a47}.row span{margin-left:auto}.row i,.lights i{display:inline-block;width:16px;height:16px;border-radius:50%}.row b{color:#ff4d63}.row button{font-size:10px;padding:6px}.swatch{padding:14px}.lights{position:absolute;left:50%;top:8%;transform:translateX(-50%);background:#090b11dd;border-radius:8px;padding:12px;text-align:center}.lights i{width:28px;height:28px;margin:0 5px}
+@media(max-width:710px){.lobby{display:block}.online h2{font-size:28px}.panel button{font-size:10px;padding:10px}}
+
+.setup img{width:100%;border-radius:8px;display:block}.setup svg{height:19vh}.gearPref{margin-left:10px;font-size:10px;padding:6px 9px;border-color:#fff4}.osm{position:fixed;bottom:1%;left:1%;text-shadow:0 1px 3px black;font-size:9px}
+@media (max-height:490px){section button{padding:8px;font-size:9px}.gearPref{padding:4px;margin-left:4px}}
+
+main{overflow-y:auto} main,main *{touch-action:pan-y}
+
+@media(min-width:1000px) and (min-height:600px){
+main:not(.pause) section:has(h1){width:45vw}
+main:not(.pause) section:has(h1) button:not(.gearPref){min-width:10vw}
+}
+
+.simulation{grid-column:1/-1;padding:12px 0}.simulation h3{font-style:italic;text-transform:uppercase}.simulation input{vertical-align:middle;padding:0;width:120px}
+
+.tyres{position:absolute;top:42%;width:198px;padding:10px;background:#080b11e6;border-radius:6px;font:600 11px/1.45 monospace;letter-spacing:0;pointer-events:none}
+.tyres.Left{left:4%;transform-origin:left top}.tyres.Right{right:4%;transform-origin:right top}
+.tyres header{justify-content:space-between;letter-spacing:0;margin-bottom:6px}.tyres footer{color:#ffba59;letter-spacing:0;margin-top:6px}
+.tyregrid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:9px 40px}
+.tyregrid svg{width:44px;height:100%;top:0;left:50%;transform:translateX(-50%)}
+.tyregrid div{border-left:4px solid;padding-left:4px}.tyregrid div:nth-of-type(even){border-left:none;border-right:4px solid;text-align:right;padding-right:4px}
+.tyregrid b{font-size:14px}.urgent{animation:alertTyre .8s infinite alternate}@keyframes alertTyre{to{background:#aa1425}}
+@media(max-height:540px),(max-width:650px){.tyres{zoom:.73;top:43%}.tyres.Right{right:12%}}
+.dnf{background:linear-gradient(100deg,#090b10fa 25%,#090b10bd);padding-top:8vh}.dnf section{max-width:640px}
+.dnf .row{padding:10px 0;border-bottom:1px solid #ffffff24}.dnf button{margin:6px 6px 0 0}
+.watch{position:absolute;top:4%;left:3%;padding:14px;background:#080b11dc;max-height:85vh;overflow:auto;touch-action:pan-y}
+.watch button{padding:9px}
+
+.tower{position:fixed;top:25%;width:193px;max-height:32vh;overflow:auto;background:#080d16;color:white;font:700 11px monospace;z-index:4;pointer-events:auto}
+.tower.west{left:4%}.tower.east{right:4%;top:39%}
+.tower button{font:inherit;padding:5px 9px;width:100%;text-align:left;background:#252b36}
+.tower div{border-left:4px solid;display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid #ffffff17}
+.tower span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tower b{width:15px}.tower .mine{background:#a90a23}.tower footer{padding:5px;color:#ce92ff}
+.tower.west~.tyres.Left,.tower.east~.tyres.Right{top:auto;bottom:9%}
+@media(max-height:600px),(max-width:850px){.tower{top:4%;left:31%!important;right:auto;width:145px;font-size:9px;max-height:26vh}.tower div{padding:2px}.tower.west~.tyres.Left,.tower.east~.tyres.Right{top:43%;bottom:auto}.strategy{overflow:auto}}

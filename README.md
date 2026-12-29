@@ -1,3 +1,10 @@
+## Production hosting
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel, Railway and SQLite. Use Node 24. Online validated lap records are server-side. Personal bests stay on this browser.
+
+# Apex Velocity · Race build
+Use Node 24. Run `npm ci`, `npm run build`, then `npm start`. Visit http://127.0.0.1:2567. Quick Race defaults to three laps and five AI drivers. Circuits configures single player. Start time trial is optional. Records are local. See [controls](CONTROLS.md), [catalog](CIRCUIT_CATALOG.md), [rooms](MULTIPLAYER_SETUP.md) and [current status](IMPLEMENTATION_STATUS.md). Earlier notes below describe the graphics milestone.
+
 # Apex Velocity
 _Beyond the Limit._
 

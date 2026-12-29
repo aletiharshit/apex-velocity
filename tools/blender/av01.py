@@ -116,11 +116,21 @@ def design(low):
     hull('Carbon',[(-2.21,.275,.073,.103),(-2.06,.277,.082,.116)],.28)
     for j in range(4):
         link('Signal',(-.046,.22+.035*j,-2.214),(.046,.22+.035*j,-2.214),.009)
+    # Split rear beam tips, endplate cap and floor fences.
+    for side in (-1,1):
+        hull('Ice',[(-2.382,.952,.021,.016,.61),(-2.14,.967,.026,.014,.61),(-1.93,.782,.02,.01,.61)],.52,side)
+        for k in range(3):
+            hull('Weave',[(-1.27,.122,.008,.024,.83-k*.044),(-.83,.126,.009,.041,.91-k*.045),(-.49,.116,.006,.018,.92-k*.045)],.43,side)
+        for k in range(4):
+            z=-.42+k*.084
+            link('Ice',(side*(.831+k*.008),.477,z),(side*(.816+k*.01),.394,z-.065),.012,.44)
+        link('Machined',(side*.299,.748,.18),(side*.299,.756,.18),.009)
     group='Yoke'
     hull('Weave',[(.518,.827,.152,.086),(.572,.827,.149,.084)],.32)
     for i in [-1,1]:
         link('Rubber',(i*.16,.738,.533),(i*.166,.904,.526),.027)
         for j in range(3):
+            link('Machined',(i*.125,.782+.04*j,.503),(i*.125,.782+.04*j,.518),.016,1,16)
             link(['Signal','Amber','Ice'][j],(i*.125,.782+.04*j,.497),(i*.125,.782+.04*j,.521),.012)
     group='Body'
     for side in (-1,1):
@@ -151,7 +161,15 @@ def design(low):
             group='Wheel'+code
             def hoop(m,r,b,d):
                 rim(m,x,.36,z,[(side*(w+d),r-b),(side*(w+d+.002),r+b)])
-            hoop('Amber',.304,.003,.008)
+            # Dished composite shroud with a centre-lock recess.
+            rim('Weave',x,.36,z,[(side*(w+d),r) for d,r in [(-.014,.052),(.004,.078),(.008,.162),(.005,.202),(-.004,.218)]])
+            hoop('Titanium',.177,.002,.01)
+            hoop('Ice',.326,.0015,.005)
+            for a in angles(8):
+                y0,z0=.36+.193*cos(a),z+.193*sin(a)
+                link('Velvet',(x+side*(w+.005),y0,z0),(x+side*(w+.01),y0,z0),.009,1,8)
+            for a in angles(3):
+                surface('Oxide', [[(x+side*(w+.011),.36+r*cos(a+t),z+r*sin(a+t)) for t in [b,b+width]] for r,b,width in [(.081,0,.46),(.149,.24,.26),(.174,.49,.036)]],False,False)
             hoop('Machined',.227,.007,.006)
             hoop('Carbon',.249,.006,.007)
             rim('Carbon',x,.36,z,[(-w,.22),(w,.22)])

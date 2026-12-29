@@ -1,0 +1,4 @@
+# Damage
+Off suppresses damage accumulation. Visual only preserves the mechanical grip and power budget. Reduced and Simulation use different nonlinear impact scales. Contact location apportions front wing, rear assembly, floor, suspension, four tyre channels and engine damage. Grip loss, steering reduction and power loss depend on these channels. Extreme suspension or engine damage with retirement enabled produces DNF. The local visual response includes rear flap angle, suspension lean and tyre distortion. Front wing breakage and replicated rival deformation are pending.
+
+A completed tyre service clears tyre damage. Optional repair adds four seconds and clears front wing damage only. The remaining channels stay damaged. There is no refuelling. No independent cooling, gearbox, brakes, steering rack, sidepod, ERS or diffuser failure model yet. Wear and puncture severity are separate. Visual-only damage may still prompt AI strategy decisions.

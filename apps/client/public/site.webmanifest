@@ -1,0 +1,15 @@
+{
+  "name": "Apex Velocity",
+  "short_name": "Apex Velocity",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "/av.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

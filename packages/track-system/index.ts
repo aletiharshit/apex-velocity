@@ -75,13 +75,55 @@ function project(x: number, z: number,near?:number) {
   }
   const seg=segments[index],next=segments[(index+1)%N]
  const t=Math.min(1,Math.max(0,((x-seg.x)*seg.tx+(z-seg.z)*seg.tz)/seg.len))
- return {index,offset,...seg,y:seg.y+(next.y-seg.y)*t,distance:Math.sqrt(best),pitch:-Math.atan2(next.y-seg.y,seg.len)}
+ const station=pit.at[index]+t*seg.len
+ const apron=station>=0&&station<=pit.length
+ const divider=pit.divided(station)
+ const right=apron?pit.outer(station):seg.wall
+ return {index,offset,...seg,station,divider,right,apron,y:seg.y+(next.y-seg.y)*t,distance:Math.sqrt(best),pitch:-Math.atan2(next.y-seg.y,seg.len)}
 }
 
 const xs=road.map(p=>p.x),zs=road.map(p=>-p.z),x=Math.min(...xs),z=Math.min(...zs),w=Math.max(...xs)-x,h=Math.max(...zs)-z
 const span=Math.max(w,h),pad=span*.09
 if(N%8||!road.length||segments.some(p=>!Number.isFinite(p.len)||p.len<.05||p.len>6))throw Error('Invalid circuit '+id)
-return {id,buildings,sand,height,theme,road,segments,N,length,project,span,view:[x-pad,z-pad,w+2*pad,h+2*pad].join(' '),points:road.filter((_,i)=>i%3===0).map(p=>p.x+','+-p.z).join(' ')}
+// Fit a protected service apron to the straightest available 144 m.
+let bestScore=Infinity,start=0,end=0
+for(let i=0;i<N;i+=4){
+ const a=segments[i]
+ let score=0,j=i,d=0
+ while(d<144&&j<N-1){
+  const b=segments[j++]
+  score+=Math.hypot(a.tx-b.tx,a.tz-b.tz)+(14-b.wall)*10
+  d+=b.len
+ }
+ if(d>=144&&score<bestScore){start=i;end=j;bestScore=score}
+ if(id==='ridge')break
+}
+const miles=[0]
+for(const p of segments)miles.push(miles.at(-1)!+p.len)
+const at=miles.map(d=>d-miles[start]), extent=at[end]
+// Longitudinal station stays in main-track metres for common timing gates.
+const limit=id==='mc-1929'||buildings?60:80
+const bay=buildings?16:18
+const split=at[at.findIndex(d=>d>=42)], merge=at[at.findIndex(d=>d>=extent-43)]
+const smooth=(u:number)=>{const t=Math.min(1,Math.max(0,u));return t*t*(3-2*t)}
+const center=(d:number)=>bay*smooth(d/split)*smooth((extent-d)/(extent-merge))
+const outer=(d:number)=>14+(bay-10)*smooth(Math.min(d,extent-d)/32)
+const divided=(d:number)=>d>=split&&d<=merge
+function point(i:number,offset=center(at[i])){
+ const a=segments[i]
+ return {x:a.x+a.tz*offset,z:a.z-a.tx*offset,y:a.y}
+}
+const route=segments.slice(start,end+1).map((_,j)=>point(j+start))
+const boxes=[0,-12,12,-24,24].map(delta=>extent/2+delta)
+const portals=boxes.map(station=>{
+ const i=at.findIndex(a=>a>=station)-1,p=segments[i],d=station-at[i]
+ const x=p.x+bay*p.tz+p.tx*d,z=p.z-bay*p.tx+p.tz*d
+ return {x,z,y:projectHeight(),tx:p.tx,tz:p.tz,half:2.1,entry:-4.8,exit:1}
+ function projectHeight(){return p.y+(segments[i+1].y-p.y)*d/p.len}
+})
+const pit={portals,start,end,at,length:extent,limit,bay,split,merge,center,outer,divided,point,route,boxes}
+
+return {pit,id,buildings,sand,height,theme,road,segments,N,length,project,span,view:[x-pad,z-pad,w+2*pad,h+2*pad].join(' '),points:road.filter((_,i)=>i%3===0).map(p=>p.x+','+-p.z).join(' ')}
 }
 export type Circuit=ReturnType<typeof circuit>
 export const ridge=circuit('ridge',ridgeRoad)

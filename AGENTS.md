@@ -1,3 +1,5 @@
+For race changes, keep server and client on the same protocol. Run tests/pit.mjs, tests/online.mjs and tests/authority.mjs with GAME_URL set to the built server origin. Preserve optional time trial and independent garage drill. Test coupled tyre motion against both GLB budgets.
+
 # Apex Velocity
 Read ROADMAP.md and IMPLEMENTATION_STATUS.md before editing. Keep Phase 1 runnable as a single-player time trial. Work from the repository root with Node 24 and npm ci. Run npm test, npm run build and npm run smoke after gameplay changes. Review tests/results screenshots and record actual coverage and limitations.
 

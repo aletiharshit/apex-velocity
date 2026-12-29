@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Pace.glb",
+    "source": "tools/blender/pace.py",
+    "license": "Original project asset",
+    "triangles": 4784,
+    "lod": 1,
+    "textures": "PBR factors",
+    "animation": "Axle spin and alternating roof lights",
+    "optimization": "Material batches, uncompressed GLB"
+  }
+]

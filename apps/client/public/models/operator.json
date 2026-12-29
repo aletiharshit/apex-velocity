@@ -7,6 +7,6 @@
   "lod": [
     0
   ],
-  "animation": "Torque, 150 frames at 30 fps, baked elbow IK",
+  "animation": "Torque, 150 frames at 30 fps, baked elbow IK and helmet tracking",
   "optimization": "One shared rig asset, uncompressed GLB"
 }

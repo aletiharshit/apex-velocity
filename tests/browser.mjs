@@ -20,6 +20,7 @@ try {
       hasTouch: mobile,
       isMobile: mobile,
     });
+    page.setDefaultTimeout(90000);
     const errors = [];
     page.on("pageerror", (e) => {
       console.error(e);
@@ -65,11 +66,12 @@ try {
       const b = await page.getByText("GAS", { exact: true }).boundingBox();
       await session.send("Input.dispatchTouchEvent", {
         type: "touchStart",
-        touchPoints: [{ x: b.x + 20, y: b.y + 20 }],
+        touchPoints: [{ id:1,x: b.x + 20, y: b.y + 20 },{id:2,...await page.getByText('<',{exact:true}).evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+15,y:r.y+15}})}],
       });
       await page.waitForFunction(
         () => Number(document.querySelector(".speed b").innerText) > 10,
       );
+      await page.waitForFunction(()=>Number(document.querySelector('svg circle[fill="#ff2037"]').getAttribute('cx'))<-.35)
       await session.send("Input.dispatchTouchEvent", {
         type: "touchEnd",
         touchPoints: [],

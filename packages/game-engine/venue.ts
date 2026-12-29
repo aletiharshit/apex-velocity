@@ -1,3 +1,4 @@
+import {runoff} from '../vehicle-physics/handling.ts'
 import {
   Scene,
   Matrix,
@@ -45,6 +46,9 @@ export function venue(
     steel = paint("929ba5", 0.42, 0.42);
   grass.albedoTexture = map(sand||buildings?"gravel_ground_01_diff_1k":"grass_ground_diff_1k", 420);
   gravel.albedoTexture = map("gravel_ground_01_diff_1k");
+  const shoulder=paint(sand?'d7bc90':buildings?'858794':'a7b68a')
+  shoulder.albedoTexture=map(sand||buildings?'gravel_ground_01_diff_1k':'grass_ground_diff_1k')
+  const dirt=paint('986946');dirt.albedoTexture=map('gravel_ground_01_diff_1k')
   const ground = B.CreateGround("infield", { width: 9200, height: 9200 }, s);
   ground.parent = track;
   ground.position.y = -0.018;
@@ -67,11 +71,42 @@ export function venue(
   function along(d: number, y: number, variation = (i: number) => 0) {
     return Array.from({ length: N + 1 }, (_, i) => {
       const p = segments[i % N],
-        a = (Math.abs(d)>=13?d+Math.sign(d)*(p.wall-14):Math.abs(d)===8?Math.sign(d)*p.width:d)+variation(i % N);
+        a = (Math.abs(d)>=13?d+Math.sign(d)*((d>0&&i%N>=start&&i%N<=end?layout.pit.outer(layout.pit.at[i%N]):p.wall)-14):Math.abs(d)===8?Math.sign(d)*p.width:d)+variation(i % N);
       return new V(p.x + p.tz * a, p.y+y, p.z - p.tx * a);
     });
   }
   ribbon([along(-8, 0), along(8, 0)], asphalt, 6.85);
+  const {start,end,length,at}=layout.pit
+  const pit=layout.pit
+  const path=(offset:(d:number)=>number,y:number,lo=0,hi=length)=>
+    segments.slice(start,end+1).flatMap((p,j)=>{
+      const d=at[start+j],r=offset(d)
+      return d<lo||d>hi?[]:[new V(p.x+p.tz*r,p.y+y,p.z-p.tx*r)]
+    })
+  const lane=(d:number)=>Math.max(7.45,pit.center(d)-4)
+  ribbon([path(()=>7.4,.009),path(pit.outer,.009)],asphalt,6.85)
+  const white=paint('eaecee'),gold=paint('ffc438')
+  for(const edge of [lane,(d:number)=>pit.outer(d)-.55])
+    ribbon([path(edge,.026),path(d=>edge(d)+.16,.026)],white)
+  const guide=ribbon([path(d=>pit.center(d)-.11,.032),path(d=>pit.center(d)+.11,.032)],paint('19e4dc'))
+  guide.name='pit guidance'
+  const wall=(x:number,y:number)=>path(()=>x,y,pit.split,pit.merge)
+  ribbon([wall(9.85,0),wall(9.85,1.1),wall(10.15,1.1),wall(10.15,0)],paint('b1b2b3'))
+  for(const d of [pit.split,pit.merge]){
+    const i=at.indexOf(d),p=segments[i]
+    const tip=B.CreateBox('divider',{width:.34,height:1.14,depth:.24},s)
+    tip.parent=track;tip.position.set(p.x+p.tz*10,p.y+.57,p.z-p.tx*10)
+    tip.rotation.y=Math.atan2(p.tx,p.tz);tip.material=gold
+  }
+  for(const distance of [pit.split,pit.merge,...pit.boxes.flatMap(d=>[d-3,d+3])]){
+   const i=at.findIndex(v=>v>=distance),p=segments[i],delta=distance-at[i]
+   const boundary=distance===pit.split||distance===pit.merge
+   const off=boundary?(10+pit.outer(distance))/2:pit.bay
+   const line=B.CreateBox('Pit mark',{width:boundary?pit.outer(distance)-10:4,height:.015,depth:.21},s)
+   line.position.set(p.x+p.tz*off+p.tx*delta,p.y+.045,p.z-p.tx*off+p.tz*delta)
+   line.rotation.y=Math.atan2(p.tx,p.tz);line.parent=track
+   line.material=boundary?white:gold
+  }
   const bank=paint(sand?'967456':'606f50')
  if(layout.height||theme==='bridge')for(const side of [-1,1]){
  const edge=along(14*side,-.005)
@@ -112,7 +147,8 @@ export function venue(
         ],
         stain,
       );
-    ribbon([along(8 * side, -0.002), along(14 * side, -0.002)], gravel, 3.8);
+    const material={sand:shoulder,grass:shoulder,concrete:shoulder,gravel,dirt}[runoff(layout,side) as 'sand'|'grass'|'concrete'|'gravel'|'dirt']
+    ribbon([along(8 * side, -0.002), along(14 * side, -0.002)], material, 3.8);
     const rails = Array.from({ length: 13 }, (_, j) =>
       along(side * (14 + 0.063 * Math.cos((j * Math.PI) / 2)), j * 0.086),
     );
@@ -134,9 +170,9 @@ export function venue(
       post.parent = track;
       post.material = steel;
       post.position.set(
-        p.x + side * (p.wall+.09) * p.tz,
+        p.x + side * ((side>0&&i>=start&&i<=end?pit.outer(at[i]):p.wall)+.09) * p.tz,
         1.93+p.y,
-        p.z - side * (p.wall+.09) * p.tx,
+        p.z - side * ((side>0&&i>=start&&i<=end?pit.outer(at[i]):p.wall)+.09) * p.tx,
       );
     }
   }
@@ -178,10 +214,11 @@ export function venue(
       const x=p.x+p.tz*d,z=p.z-p.tx*d;
       if (
         (x > -36 && x < 36 && z > -32 && z < 158) ||
-        project(x, z).distance < 24
+        project(x, z).distance < 31
       )
         continue;
       const h = 7 + rand() * 14;
+      const scrub=rand()>.33&&!sand&&!coarse
       for (let j = 0; j < 2; j++) {
         const cell =
           Math.floor((x + 246) / 150) + 5 * Math.floor((z + 375) / 150);
@@ -193,6 +230,10 @@ export function venue(
             new V(x, h * 0.45, z),
           ).asArray(),
         );
+        if(scrub)data.push(...Matrix.Compose(
+          new V(h*.85,h*.4,h*.85),
+          Quaternion.RotationYawPitchRoll(j*Math.PI/2+z,0,0),
+          new V(x+3,h*.086,z-1)).asArray())
         cells.set(cell, data);
       }
     }

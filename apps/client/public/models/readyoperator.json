@@ -1,0 +1,12 @@
+{
+  "name": "ReadyOperator.glb",
+  "license": "Original project asset",
+  "source": "tools/blender/operator.py",
+  "triangles": 8176,
+  "textures": "Material factors",
+  "lod": [
+    0
+  ],
+  "animation": "Ready, 150 frames at 30 fps, baked elbow IK and helmet tracking",
+  "optimization": "One shared rig asset, uncompressed GLB"
+}

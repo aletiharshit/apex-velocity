@@ -1,0 +1,30 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Apex Velocity | Render review</title>
+<style>
+body{max-width:1280px;margin:4vh auto;padding:0 3vw;background:#090c11;color:#eff2f6;font:16px system-ui}
+h1{font-style:italic;letter-spacing:-.04em}b{color:#fd2c45}p{color:#bbc2cf}
+button{cursor:pointer;padding:12px;background:#1c2129;border:0;color:white;font-weight:600;margin:0 4px 8px 0}
+button[aria-pressed=true]{background:#ce1030}figure{position:relative;margin:12px 0}
+img{width:100%;display:block}#before{position:absolute;inset:0}input{width:100%;accent-color:#ed1237}
+label{display:flex;justify-content:space-between}
+</style>
+<h1>APEX <b>VELOCITY</b> / RIDGE</h1><p>Chrome captures from live play. Slide to compare. Car speed, camera and service phase vary between runs.</p>
+<nav></nav><figure><img id=after alt="Updated build"><img id=before alt="Earlier build"></figure>
+<label for=split>Earlier build <span>Updated build</span></label>
+<input type=range id=split value=50 aria-label="Earlier build coverage">
+<script>
+const old=document.querySelector('#before'),fresh=document.querySelector('#after'),slider=document.querySelector('input')
+slider.oninput=()=>old.style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)'
+slider.oninput()
+for(const [id,title] of Object.entries({menufalse:'Garage',cockpitfalse:'Cockpit',drivefalse:'Day',sunset:'Sunset',rain:'Rain',night:'Night','pit-race':'Service'})){
+ const b=document.createElement('button')
+ b.textContent=title
+ b.onclick=()=>{
+ for(const option of document.querySelectorAll('button'))option.setAttribute('aria-pressed',option===b)
+ old.src='current/'+id+'.jpg'
+ fresh.src='rendered/'+id+'.jpg'
+ }
+ document.querySelector('nav').append(b)
+}
+document.querySelector('button').click()
+</script></html>

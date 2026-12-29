@@ -1,3 +1,89 @@
+## Deployment preparation
+
+Vercel frontend and Railway service files are in the root. SQLite migration retains previous times and records guest classifications. No public deployment has been performed. See DEPLOYMENT.md.
+
+Local checks passed with Node 24.22.3. Clean dependency install, TypeScript and Vite builds, 176 tests, Chrome WebGPU and touch WebGL 2 smoke, two-origin password room invitation, reconnect, VSC, steering, wheel matrices, audio, Intermediate pit and collision reset passed. Production environment HTTP probes accepted the configured origin, rejected a foreign origin and returned health. Two authoritative finishes at 86.025 and 87.958 seconds persisted. The example HTTPS build contained no hardcoded HTTP loopback or steering diagnostics. Vercel configuration passed a local Draft 7 check. Railway schema fetch returned 403. Docker, provider routing, public TLS, real phones, live databases, backups, sustained load and shutdown during hosted races remain unverified.
+
+## Steering revision | av-race-9
+
+Use matching client and server versions. Server bounds rack lock, Ackermann and rate options. Per-wheel roll and rack angles travel in authoritative snapshots. Manual reset now retries while valid if traffic occupied every candidate. Two browser recovery attempts timed out before this change. The updated wall test passed reset, ghost, right turn and acceleration.
+
+172 Node tests passed, including Monaco and Marina Bay simulation coverage, reverse, hairpin, split surfaces, post-service steering and automatic recovery. TypeScript, Vite build and diff checks passed. Chrome passed the between-frame key regression, both wheel rigs, WebGPU keyboard, WebGL 2 simulated multitouch, Intermediate pit stop with virtual analog input, and two-client movement and reconnect. The authority run verified steering and independent wheel speeds on both cars, with serviced finishes at 86.01 and 87.98 seconds. Browser smoke and online tests preceded the final recovery retry patch. The recovery test and rig checks ran against the final build.
+
+See VEHICLE_HANDLING.md for before and after measurements. Physical phones, gyroscopes, dedicated steering wheels, real controllers, virtual wheel gestures and actual fixed-refresh hardware remain unverified. No latency benchmark or full suspension simulation is claimed.
+
+## Service visuals and audio cleanup
+
+The portal curtain and floor now have single blended surfaces, camera clearance fading and approach culling. No fullscreen flash appeared in the sampled frames. The original intermittent flash was not reproduced or conclusively diagnosed. The mixer now has master, racing, collisions and pit stop gains, mute and reset. Music, speech, uploads and interface audio are removed. The previous mixer notes below are historical.
+
+The service and apron rigs now separate upright stride, working posture and equipment reach. Reviewed Ridge captures in tests/results including portal, Prepare, Remove, Fit, pit-race, Clear lane and released. Return staff are upright. Crowding and approximate hand contacts remain visible. No guarantee of foot locking or collision-free paths. Wing exchange, dedicated carry motion capture and full repair verification remain open.
+
+Passed 162 Node tests, TypeScript, Vite build (large bundle warning), keyboard WebGPU and touch emulation WebGL 2 smoke, day, sunset, rain and night captures, desktop Soft and touch Intermediate service with pit gain probes and rejoin, four mixer gains and mute, engine response and pause. Manual recovery after a wall hit passed with ghost and resumed throttle. The first sparse analyser missed the impact. Continuous audio capture measured a 0.0967 peak on the collision channel. Two-browser reconnect and authoritative serviced finishes at 86.75 and 88.57 seconds passed on rerun following timeouts during builds. Multi-lap visual soak, broadcast view, all presets and physical phones remain unverified.
+
+## Handling and sound | av-race-8
+
+The old loose-surface resistance consumed most low-speed traction. Four blended contacts now drive grip, resistance and wear. Steering uses separate input sources, speed-dependent lock and matching wheel angles. See VEHICLE_HANDLING.md and AUDIO_SYSTEM.md for tuning and limitations.
+
+Verified 162 simulation tests, TypeScript, production build, WebGPU keyboard, WebGL 2 simulated multitouch, two-browser online reconnect and two authoritative serviced laps. Four seconds from rest on flat test sections gave 46.27 km/h sand, 56.44 gravel and 79.90 grass. All three runs rejoined asphalt. Browser probes verified engine pitch rising with acceleration, pause silence, 12 mixer gains and pit channel activity through Soft removal and fit.
+
+Audio is synthesized pending licensed recordings. Music export failed, so the mixer supports session-local music without a bundled track. Physical phones, tilt, gamepads and subjective sound quality still need review. Slip and surface classification are approximations. Surface particles use bounded CPU pools.
+
+# Yellow service gates and recoverable contact · av-race-7
+
+Use matching client and server builds. Enter the brighter numbered gate under power or bypass on its left. Five garage assignments repeat by grid slot. Each has 19 animated apron staff, two new Blender rigs, team materials, garage equipment and a shared close-up service pool. Alignment is assisted upon entry. Selection, approach, removal, fit, clearance and release run on the live race clock. The crew returns before release. Clean hold is 7.8 seconds including approach and clearance, with 4 seconds extra for wing repair. The updated pit, animation, contact and race control documents supersede earlier historical notes below.
+
+Recovery defaults to automatic. Manual and strict modes are available. R is the backup after an impact. Server and standalone recovery retain wear, damage and lap progression. Numerical containment, no-drive detection, route-aware placement and a three-second traffic ghost protect recoverable cars. Zero tread still ends the race.
+
+## Verification
+
+- Node 24 ran 150 passing tests, including all registered circuit approach simulations, portal offset, bypass, cancellation, five compounds, shared occupancy, clearance, DNF and recovery. Ridge and Buddh tests pin the car after wall contact in both transmission modes. TypeScript, Vite and git diff --check passed. Vite warns about large chunks.
+- Chrome Ridge Quick Race drove the moving portal using minimap-based virtual gamepad input. Soft desktop and Intermediate 844×390 touch selection both reached four fresh readings and rejoined under power. Screenshots in tests/results include portal, Prepare, Remove, Fit, Clear lane, released and rejoined. Chrome tests/crash.mjs checked wall contact, recovery and driving again. STUCK=1 uses manual eighth gear and partial throttle to provoke automatic recovery. The VSC banner test passed. WebGPU keyboard and WebGL 2 touch smoke passed.
+- Two browser clients joined and reconnected. Two authoritative clients completed separate serviced laps in 86.22 and 88.23 seconds with zero contacts. tests/recovery-online.mjs verified a shared reset, ghost and resumption while ignoring supplied position, ghost and lap. No public-host latency or real phone certification.
+- Visual limits include foot slip, occasional crowding, estimated hand contact, shared team slots, simplified distant service, approximate wing work and no full replacement mesh. The planar solver cannot roll over. Physical device performance and all-circuit visual coverage remain unverified.
+
+## Earlier milestones
+
+# Pit service and race-control polish
+
+Only the pit workflow, its presentation and the race-control banner changed. All 140 Node tests passed, including handoff paths, both wheel asset budgets, service, DNF, VSC and penalties. TypeScript and Vite passed with a large chunk warning. Chrome drove Ridge with all five compounds using minimap feedback, confirmed fresh tyre health and continued past the merge. The Hard run restored cockpit and the mobile Intermediate run tapped the compound and confirmation controls. Chrome also captured an isolated stranded-car VSC and the compact timing state. Two authoritative drivers completed serviced laps with separate compounds. The two-browser room test passed reconnect. See ANIMATION_SYSTEM.md for temporary assets and remaining contact limitations. No physical phone, professional motion capture or audio fidelity sign-off.
+
+# Stationary service and timing · av-race-6
+
+This revision supersedes the booking and assisted entry instructions below. Humans steer and stop at their stall. Only AI and the Safety Car use planning and assisted navigation. Confirm or cancel in the live selector. Race timing continues. The client renders a timing tower, a VSC delta and a shared animated service crew. The server saves eligible human race laps to SQLite.
+
+Node passed 138/138 including 34 station approaches with confirmation and departure, AI routing, unsafe and cancelled selections, two simultaneous stalls, VSC sector delta and persistent lap filtering. TypeScript and production build passed with a large chunk warning. Chrome passed WebGPU keyboard, emulated WebGL 2 touch, DNF and spectator tests. tests/pit.mjs used an emulated analog controller with HUD feedback on Ridge. Captures in tests/results include branch, selection-box, Remove, Fit, pit-race, merge and rejoined JPGs. tests/authority.mjs finished at 81.52 and 83.44 seconds with different compounds and no hits. tests/online.mjs passed two Chrome contexts including reconnect. No physical device benchmark, comprehensive hand contact validation or public global ranking deployment.
+
+Limitations are listed in ANIMATION_SYSTEM.md, LEADERBOARD_SYSTEM.md and PIT_STOP_SYSTEM.md. Online rooms are ephemeral. The lap database is persistent.
+
+# Connected pit routes · av-race-5
+
+Use matching server and client versions. See TRACK_SYSTEM.md and PIT_STOP_SYSTEM.md. The new branch replaces the earlier apron. Steering assistance and AI use vehicle inputs. Service requires a stopped car. Generated routes are playable approximations without verified venue-specific pit surveys.
+
+96 Node tests passed before adding the catalog AI regression. Unassisted controller tests started at each of 34 branch junctions and drove through installation and exit without wall hits. Ridge separately passed a two-lap no-service drive-through, divider impact and Safety Car procedure. A second run of AI starting at 62% wear completed service and exit without hits on all 33 imported tracks. Chrome passed assisted Ridge service, keyboard WebGPU and emulated touch WebGL 2. tests/authority.mjs recorded 78.47 and 79.64 seconds with one service each and zero hits. TypeScript and production build passed with the large chunk warning. No real phone or per-venue visual acceptance pass yet.
+
+# Tyres, voluntary pits and retirement · av-race-4
+
+See TYRE_SYSTEM.md, PIT_STOP_SYSTEM.md and VEHICLE_FAILURE_SYSTEM.md. Shared wear, telemetry, optional steering assistance, unplanned service, terminal failure, DNF statistics and spectating are integrated. Deploy matching client and server versions.
+
+TypeScript and Vite passed with a large bundle warning. Node passed 93/93 including Ridge manual entry and 33 additional approaches starting inside the entry markings. Chrome passed tests/dnf.mjs and tests/pit.mjs. Two Colyseus clients passed tests/dnf-online.mjs with host suspension failure at 8.308 s, coast, reconnect, rejected pit and driving attempts and continuing peer. tests/authority.mjs recorded two finishes with one service each at 75.60 and 80.85 s. Zero-health checks were simulation tests for all four corners. No claim of physical mobile validation, production hosting or universal circuit exit testing.
+
+# Competitive racing milestone · protocol av-race-3
+Use the same rebuilt client and server. Restart older servers before hosting. See AI_DRIVER_SYSTEM.md, PHYSICS_MODEL.md, COLLISION_SYSTEM.md, DAMAGE_SYSTEM.md, RACE_CONTROL.md and PERFORMANCE_REPORT.md. Older ghost-only notes are historical.
+
+The shared controller now has predictive speed planning, traffic offsets and configurable skill. Contact and damage, local impact sparks and stereo sound, server-enforced host settings, basic flags, driven Safety Car, VSC and stationary red hold are integrated. Recovery is timed. These are simplified game procedures. High-density contact, accurate aero damage, fuel and energy, detached components, advanced accident effects, material audio, marshal operations, regulatory restart classification, reliable pass adjudication and full visual replication remain unfinished.
+
+55 Node tests passed. Strict TypeScript and Vite built successfully with a large-chunk warning. Chrome WebGPU keyboard and forced WebGL 2 touch emulation passed after two earlier 30 s automation timeouts. tests/browser.mjs now allows 90 s. A two-browser Monza room drove and reconnected. Two protocol clients finished after service. tests/incident-online.mjs compared the same deployment sequence, pose and damage after a wall strike across two clients. tests/incident-browser.mjs captured the settings and deployment HUD in tests/results. The vehicle was outside that camera frame. Ridge simulation tested queue, pit return and green. No all-circuit pack or full online restart certification. No public hosting.
+
+# Race and service review · circuits-racing
+Current state overrides historical notes below. Build and run both halves together with Node 24. See MULTIPLAYER_SETUP.md and CONTROLS.md. WebGPU or WebGL 2 required.
+
+- Guest garage opens without a gate. Quick Race, five red lights, laps, AI positions, local finish and restart. Circuits configures single player, including weather and grid. Optional unlimited time trial. Manual and automatic gearboxes share torque physics.
+- 34 layouts including Ridge. The generator finds a straight and paints a roughly 144 m service apron inside existing runoff. Entry requires a confirmed request at the beginning of that straight, forward heading and speed below 39 m/s. Propulsion and brake remain active on an assisted guide path. Automatic limiting, one shared service bay and simple following holds. Five seconds for speeding. The model assumes longitudinal distance along the centreline. This is an approximation of pit geometry, with no physical divider.
+- Five compounds, simplified temperature, wear, rain grip, impact damage and repair affect grip. Service locks motion for 3.4 s plus 4 s for optional repair. Four existing skinned operators, moving pads, separate wheel sets and a service camera. Wheel motion is scripted relative to hubs. Wheels stage at the start of service and the outgoing set is hidden at release. Missing grounded carrier hand contact, dedicated jack, wing, stabilizer and release roles, visible repair and audio. Opponents use simplified visuals without full crew animation.
+- Guest Colyseus rooms, invitations, lobby, chat, readiness, authoritative car steps, timing and results. Clients submit strategy requests. The server checks eligibility and advances service and tyre state. Ghost racing. AI can request service for wear, weather or damage. No persistent online records or production hosting.
+- Validation: 47 Node tests passed, including Ridge traffic hold, repair, AI pit and full lap. TypeScript and production build passed with large bundle warning. Chrome WebGPU keyboard and WebGL 2 emulated touch smoke passed. Chrome Quick Race on Ridge entered service and exited on Soft. Two Chrome sessions raced at Monza and reconnected. Two protocol clients completed Ridge with different requested compounds, one stop each and zero wall contacts. Screenshots in tests/results. No physical device, sustained load or all-layout pit clearance certification.
+- Next: survey and separate lanes and garages, test manual entry, validate merge traffic and box allocation, constrain hands and tools in Blender, render remote stops. Add detailed classifications, fuel, live weather, race regulations, podium, career and championship. Offline finish ranks by crossing order with time penalties shown in elapsed time. Current assists are fixed. Do not call this production ready.
+
 # Graphics review • graphics-overhaul
 The active branch builds on a1d7f28. Original planar dynamics, lap rules and track centreline remain unchanged. No multiplayer, pit lane or race strategy system was present. See VISUAL_PLAN.md and README.md for stages and reproduction.
 
@@ -43,3 +129,8 @@ Fixed 120 Hz assisted bicycle model with a power curve, speed-sensitive steering
 The main JS bundle is about 6.2 MB minified (1.38 MB gzip). Initial shader compilation may stall. Frame gaps above 250 ms are capped, so time can slow under severe load. Chase view can intersect barriers near impacts. No persistent records or competitive timing enforcement. Procedural bodywork, grandstands and landscape are temporary. The optional Blender script is a separate scale blockout.
 
 Next profile real phones and split the bundle, improve chase obstruction handling, replace assets with optimized GLBs and tune handling against telemetry. Audio, AI, weather, pit stops, networking, accounts, PWA and public deployment remain pending. See ROADMAP.md.
+
+## Reference pass on circuits-racing
+See VISUAL_QUALITY_REPORT.md and references/compare.html for original and rendered frames, outstanding assets and scope. Updated both AV-01 budgets, helmet animation, camera, Ridge facilities, vegetation, lighting and wheel mist. Previous triangle and operator bone counts are historical. No simulation or protocol changes in this pass.
+
+Validation passed 47 Node tests, TypeScript, Vite production build, Chrome WebGPU keyboard and WebGL 2 touch emulation, plus tests/pit.mjs. The 6.75 MB main bundle remains a loading risk. Multiplayer was not retested during this graphics pass.

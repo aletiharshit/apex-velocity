@@ -1,3 +1,6 @@
+import {approachPath} from './apron.ts'
+import {approach} from '../vehicle-physics/index.ts'
+import {wheelTravel,handoff,servicePose} from './service.ts'
 import {gearText} from '../vehicle-physics/index.ts'
 import "@babylonjs/loaders/glTF/2.0";
 import "@babylonjs/loaders/glTF";
@@ -15,6 +18,7 @@ import {
 } from "@babylonjs/core";
 import type { Car } from "../vehicle-physics/index.ts";
 
+function ramp(t:number,a:number,b:number){const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
 function fabric(s: Scene) {
   const tex = new DynamicTexture("twill", 256, s, true);
   const ctx = tex.getContext();
@@ -32,7 +36,7 @@ function fabric(s: Scene) {
       ctx.fillRect(x, y, 1, 1);
     }
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  tex.uScale = tex.vScale = 8;
+  tex.uScale = tex.vScale = 2.6;
   tex.update();
   return tex;
 }
@@ -65,15 +69,16 @@ export async function vehicle(s: Scene, car: TransformNode) {
   const flap = pivot("Flap", 0, 0.81, -2.25, body);
   const hubs = ["FL", "FR", "RL", "RR"].map((id) => {
     const front = id[0] === "F";
+    const suspension=pivot("Suspension"+id)
     const hub = pivot(
       "Hub" + id,
       (id[1] === "L" ? 1 : -1) * (front ? 0.841 : 0.795),
       0.36,
-      front ? 1.696 : -1.854,
+      front ? 1.696 : -1.854,suspension,
     );
     const wheel = pivot("Wheel" + id, 0, 0, 0, hub);
     return {
-      front,
+      front,suspension,
       hub,
       wheel,
       slick: pivot("Slick" + id, 0, 0, 0, wheel),
@@ -95,8 +100,21 @@ export async function vehicle(s: Scene, car: TransformNode) {
     mat.twoSidedLighting = true;
     if (["Carbon", "Weave"].includes(mat.name)) mat.albedoTexture = weave;
     if (mat.name === "Signal") mat.emissiveColor = new Color3(1, 0.018, 0.003);
-    if (mat.name === "Rubber") mat.roughness = 0.57;
+    if (mat.name === "Rubber") mat.roughness = 0.68;
   }
+  const sets=hubs.map(h=>{
+    const spare=h.wheel.clone("Replacement",h.hub)!
+    return [h.wheel,spare].map(w=>{
+      const stripe=MeshBuilder.CreateTorus("compound",{diameter:.59,thickness:.014,tessellation:48},s)
+      stripe.parent=w;stripe.rotation.z=Math.PI/2
+      stripe.position.x=Math.sign(h.hub.position.x)*(h.front?.158:.203)
+      const mat=new StandardMaterial("sidewall",s);stripe.material=mat
+      const socket=new TransformNode("Handler socket",s)
+      socket.parent=root
+      return {w,mat,socket}
+    })
+  })
+  const colors=["#ec2138","#f8ca25","#ffffff","#4ca847","#167ddd"].map(x=>Color3.FromHexString(x))
   const screen = MeshBuilder.CreatePlane(
     "instrument",
     { width: 0.184, height: 0.109 },
@@ -120,6 +138,7 @@ export async function vehicle(s: Scene, car: TransformNode) {
   let prev = "",
     last = 0,
     pitch = 0;
+  let lastService=-1,lastStops=0,parkedUntil=0
   return (c: Car, inside: boolean, wet = false) => {
     driver.setEnabled(!inside);
     const delta = Math.min(0.05, s.getEngine().getDeltaTime() / 1000);
@@ -131,19 +150,68 @@ export async function vehicle(s: Scene, car: TransformNode) {
     last = c.speed;
     body.rotation.x = pitch;
     body.rotation.z = -c.steer * Math.min(0.011, c.speed * 0.0004);
-    flap.rotation.x = 0; // fixed aero profile
-    for (const h of hubs) {
-      h.hub.rotation.y = h.front ? -c.steer * 0.24 : 0;
-      h.wheel.rotation.x = c.spin;
-      h.slick.setEnabled(!wet);
-      h.wet.setEnabled(wet);
+    flap.rotation.x = -.52*c.rear
+    body.rotation.z+=c.suspension*.034
+    const t=c.work
+    const released=lastService>=0&&t<0&&c.stops>lastStops
+    lastService=t;lastStops=c.stops
+    if(released)parkedUntil=performance.now()+850
+    if(!c.served||t>=0)parkedUntil=0
+    const pose=Math.max(0,c.poseTime)
+    const lift=servicePose(pose*5/3.4).lift
+    for (const [i,h] of hubs.entries()) {
+      h.suspension.position.y=-lift*.16+.013*(c.wheels[i].load-1)
+      h.hub.rotation.y = h.front ? -(i===0?c.leftAngle:c.rightAngle) : 0;
+      h.hub.rotation.z=(i%2?1:-1)*c.suspension*.16
+      for(const {w} of sets[i])w.scaling.y=w.scaling.z=1-(c.wear[i]>=1?.35:.12*c.tyres[i])
+      for(const [j,{w,mat,socket}] of sets[i].entries()){
+        const replacement=j!==c.stops%2
+        if(released&&replacement){
+          // Preserve the removed assembly at the last handler world pose.
+          socket.setParent(null)
+        }
+        if(replacement&&performance.now()<parkedUntil)continue
+        if(socket.parent!==root){
+          socket.parent=root;socket.rotationQuaternion=null
+          socket.rotation.setAll(0);socket.scaling.setAll(1)
+        }
+        const compound=replacement?Math.max(0,c.request):c.compound
+        w.setEnabled(!replacement||t>=0)
+        const travel=wheelTravel(t,replacement)
+        const free=t>=0&&travel>0
+        if(free){
+          const path=handoff(pose,replacement)
+          socket.position.copyFrom(h.hub.position)
+          socket.position.x+=Math.sign(h.hub.position.x)*path.out
+          socket.position.z+=path.along
+          // Lift from the hub into a two-handed carry as the handler stands.
+          const rise=Math.min(1,Math.max(0,(replacement?2.22-pose:pose-.72)/.28))
+          socket.position.y+=.51*rise*rise*(3-2*rise)-lift*travel*.84
+          if(replacement&&c.service<approach||!replacement&&c.clearing){
+            const age=replacement?c.service:c.duration-c.service
+            const u=Math.min(1,age/(approach-.36))
+            const person=approachPath((h.hub.position.x>0?0:6)+(h.front?0:3)+(replacement?2:1),u*u*(3-2*u))
+            const blend=Math.max(0,(age-approach+.36)/.36)
+            const reach=replacement?.47:-.47
+            // The imported GLB root mirrors the car-local lateral axis.
+            socket.position.x=-(person.x+reach*Math.sin(person.angle))*(1-blend)+socket.position.x*blend
+            socket.position.z=(person.z+reach*Math.cos(person.angle))*(1-blend)+socket.position.z*blend
+          }
+        }
+        const parent=free?socket:h.hub
+        if(w.parent!==parent)w.parent=parent
+        w.position.setAll(0)
+        w.rotation.x=c.wheels[i].roll
+        mat.diffuseColor=colors[compound]
+        for(const node of w.getChildTransformNodes(true))node.setEnabled(node.name.includes('Wet')?(compound>=3||wet):(node.name.includes('Slick')?compound<3&&!wet:true))
+      }
     }
-    yoke.position.y = 0.847;
+    yoke.position.y = 0.828;
     yoke.position.z = 0.58;
-    yoke.rotation.z = c.steer * 1.17;
+    yoke.rotation.z = Math.max(-Math.PI,Math.min(Math.PI,c.rack*c.steeringRatio));
     const speed = Math.round(c.speed * 3.6),
       lights = Math.floor(c.rpm / 1250);
-    const key = [speed, c.gear, lights].join();
+    const key = [speed, c.gear, lights,c.lap,Math.round(c.rpm/100)].join();
     if (prev === key) return;
     prev = key;
     ctx.fillStyle = "#090b10";
@@ -159,11 +227,14 @@ export async function vehicle(s: Scene, car: TransformNode) {
               : "#6acaff";
       ctx.fillRect(i * 21 + 4, 6, 17, 12);
     }
+    ctx.fillStyle="#2c3540";ctx.fillRect(7,21,242,2)
+    ctx.fillStyle="#f5ca55";ctx.font="bold 16px Arial"
+    ctx.fillText("L"+c.lap+"    "+Math.round(c.rpm/100)*100+" RPM",102,43)
     ctx.fillStyle = "#efffff";
     ctx.font = "bold 104px Arial";
     ctx.fillText(gearText(c.gear), 20, 119);
     ctx.font = "bold 54px Arial";
-    ctx.fillText(String(speed), 105, 88);
+    ctx.fillText(String(speed), 105, 95);
     ctx.fillStyle = "#68deff";
     ctx.font = "bold 20px Arial";
     ctx.fillText("KM / H", 110, 116);

@@ -70,16 +70,17 @@ export function lighting(s: Scene, car: TransformNode) {
     sky.setEnabled(!menu && mode !== 3);
     const env = mode === 1 && !menu ? (evening ??= load("venice_sunset")) : day;
     s.environmentTexture = menu ? studio : env;
-    s.environmentIntensity = menu ? 0.68 : [0.46, 0.65, 0.66, 0.122][mode];
-    post.exposure = menu ? 1.23 : [1.06, 1.14, 1.06, 0.87][mode];
+    s.environmentIntensity = menu ? 0.68 : [0.51, 0.65, 0.48, 0.29][mode];
+    post.exposure = menu ? 1.23 : [1.06, 1.11, 1.04, 1.16][mode];
     const key = env === day ? 0 : 1;
     if (!skies.has(key)) {
       const backdrop = env.clone() as HDRCubeTexture;
       backdrop.coordinatesMode = Texture.SKYBOX_MODE;
       skies.set(key, backdrop);
     }
+    skyMat.emissiveColor=mode===2&&!menu?new Color3(.32,.36,.43):Color3.Black()
     skyMat.reflectionTexture = skies.get(key)!;
     skyMat.reflectionTexture.level =
-      !menu && mode === 2 ? 0.74 : mode === 1 ? 0.71 : 1;
+      !menu && mode === 2 ? 0.16 : mode === 1 ? 0.71 : 1;
   };
 }

@@ -223,3 +223,7 @@ svg {
     font-size: 20px;
   }
 }
+
+.mixer label{display:flex;flex-direction:column;gap:.45rem;color:#e4e6eb;font-variant-numeric:tabular-nums}
+.mixer input[type=range]{width:100%;min-height:24px;accent-color:#f2213d}
+.mixer{gap:1rem 2rem;margin-block:1rem}

@@ -1,0 +1,56 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const origin=process.env.GAME_URL||'http://127.0.0.1:2567'
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+let errors=[]
+const make=async mobile=>{
+ const p=await browser.newPage({viewport:mobile?{width:900,height:450}:{width:1360,height:830},hasTouch:mobile})
+ p.setDefaultTimeout(70000)
+ p.on('pageerror',e=>{console.log(e.message);errors.push(e)})
+ p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,200))})
+ return p
+}
+const click=(p,name)=>p.getByRole('button',{name,exact:true}).click()
+try{
+const a=await make(false),b=await make(true)
+await a.goto(origin+'/?webgl')
+await click(a,'Multiplayer')
+await a.getByLabel('Driver',{exact:true}).fill('Alex')
+await a.getByLabel('Circuit',{exact:true}).selectOption('it-1922')
+await a.getByLabel('Room password').fill('test-room')
+await click(a,'Create room')
+const code=await a.getByTestId('code').innerText()
+console.log('room created',code)
+await b.goto(origin+'/join/'+code+'?webgl')
+await b.getByLabel('Driver',{exact:true}).fill('Sam')
+assert.equal(await b.getByLabel('Room code').inputValue(),code)
+await click(b,'Automatic')
+await click(b,'Livery 1')
+await b.getByLabel('Room password').fill('test-room')
+await click(b,'Join room')
+await b.getByTestId('code').waitFor()
+await b.getByLabel('Message').fill('Ready for Monza')
+await click(b,'Send')
+await a.getByText(/Sam · Ready for Monza/).waitFor()
+await click(b,'Ready');await click(a,'Ready')
+await a.getByRole('button',{name:'Start race'}).waitFor()
+await a.screenshot({path:'tests/results/lobby.jpg'})
+await click(a,'Start race')
+await Promise.all([a,b].map(p=>p.locator('.lights').waitFor()))
+console.log('countdown')
+await a.locator('.lights').waitFor({state:'hidden'})
+await a.keyboard.down('w');await b.keyboard.down('w')
+await Promise.all([a,b].map(p=>p.waitForFunction(()=>Number(document.querySelector('.speed b')?.textContent)>35)))
+await b.keyboard.press('e')
+await b.waitForFunction(()=>document.querySelector('.speed i').innerText==='2')
+await a.keyboard.up('w');await b.keyboard.up('w')
+await a.waitForFunction(()=>document.querySelectorAll('svg circle').length===2)
+console.log('moving',await a.locator('.clock').innerText(),await b.locator('.clock').innerText())
+await a.screenshot({path:'tests/results/online.jpg'})
+await b.reload()
+await b.locator('.clock').filter({hasText:code}).waitFor()
+console.log('rejoined',await b.locator('.clock').innerText())
+for(const p of [a,b]){await click(p,'Ⅱ');await click(p,'Leave room')}
+assert.equal(errors.length,0)
+console.log('online passed')
+}finally{await browser.close()}

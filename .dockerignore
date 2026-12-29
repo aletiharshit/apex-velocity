@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!packages/
+!packages/**
+!apps/
+!apps/server/
+!apps/server/**
+!apps/client/
+!apps/client/public/
+!apps/client/public/circuits/
+!apps/client/public/circuits/**
+**/.env*
+**/*.sqlite*
+**/*.log

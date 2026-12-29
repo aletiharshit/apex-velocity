@@ -1,3 +1,7 @@
+import {incidents} from "./incident.ts"
+import {apron} from './apron.ts'
+import {approach} from '../vehicle-physics/index.ts'
+import {grid} from './grid.ts'
 import { service } from "./service.ts";
 import { conditions } from "./weather.ts";
 import { lighting } from "./light.ts";
@@ -143,11 +147,25 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     panel.position.set(x, y, z);
   }
   sign("A P E X", 1.16, 0.127, 0, 0.873, -2.455, car);
-  const straight=segments.slice(0,Math.ceil(125*N/layout.length)).every(p=>Math.abs(p.x)<2)
+  for(const [dist,title] of [[0,"PIT  ›"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
+    const p=segments[layout.pit.at.findIndex(d=>d>=dist)]
+    const offset=layout.pit.outer(dist)-.35
+    sign(title,1.95,.88,p.x+p.tz*offset,p.y+1.85,p.z-p.tx*offset,track)
+    const panel=track.getChildMeshes().at(-1)!
+    panel.rotation.y=Math.atan2(p.tx,p.tz)-.22
+    box(silver,p.x+p.tz*offset,p.y+.72,p.z-p.tx*offset,.08,1.45,.08,track)
+  }
+  const straight=layout.id==="ridge"||segments.slice(0,Math.ceil(125*N/layout.length)).every(p=>Math.abs(p.x)<2)
  if(straight){
   sign("APEX  VELOCITY", 27, 3.4, 0, 7, 110, track);
+  box(black,0,7,110.45,28,3.5,.8,track)
+  for(const y of [8.82,10.07])box(silver,0,y,110,28,.11,.11,track)
+  for(let j=0;j<20;j++){
+    box(silver,-13.3+1.4*j,9.45,110,1.9,.1,.1,track).rotation.z=(j%2?1:-1)*.73
+  }
+  box(red,0,5.27,110,27.8,.11,.32,track)
   for (const side of [-1, 1]) {
-    box(black, side * 13.8, 4, 110, 0.45, 8, 0.45, track);
+    box(black, side>0?23:-13.8, 4, 110, 0.45, 8, 0.45, track);
     for (let i = 1; i < 6; i++) {
       const z = i * 15 + side * 3;
       for (const j of [-1, 1])
@@ -167,7 +185,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
   const trim = paint("8a0d1b");
   trim.emissiveColor = new Color3(0.66, 0.007, 0.016);
   const pad = box(
-    paint("373a40", 0.22, 0.45),
+    paint("44474e", 0.27, 0.31),
     0,
     -0.054,
     0,
@@ -219,6 +237,12 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     box(trim, z, 0.4, -6, 1.6, 0.06, 0.14, stage);
     box(neon, z, 3.05, -6, 1.6, 0.036, 0.14, stage);
   }
+  // Recessed strip lighting and dark aluminium ceiling channels.
+  for(const x of [-3.2,-1.8,1.8,3.2]){
+    box(enamel,x,3.56,0,.39,.105,11.8,stage)
+    box(neon,x,3.5,0,.26,.025,11.7,stage)
+  }
+  box(wall,0,3.72,0,10,.17,12,stage)
   for (const mat of new Set(stage.getChildMeshes().map((m) => m.material))) {
     const panels = stage
       .getChildMeshes()
@@ -229,6 +253,25 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     }
   }
   const asphalt = venue(s, track, paint,layout);
+  const guide=s.getMeshByName("pit guidance")!
+  const pit=layout.pit
+  pit.boxes.forEach((d,j)=>{
+    const i=pit.at.findIndex(a=>a>=d),p=segments[i]
+    const bay=new TransformNode('stall',s)
+    bay.parent=track;bay.position.set(p.x+p.tz*(pit.bay+4),p.y,p.z-p.tx*(pit.bay+4))
+    bay.rotation.y=Math.atan2(p.tx,p.tz)
+
+    if(!straight||pit.start!==0){
+      box(black,4,2.5,0,7,5,11.85,bay)
+      box(silver,3.6,5,0,8,.25,12,bay)
+      box(red,.36,4,0,.3,.43,12,bay)
+      for(const z of [-2.8,2.8]){
+        box(enamel,.42,1.65,z,.22,3.3,5.1,bay)
+        for(let n=1;n<=5;n++)box(silver,.28,n*.55,z,.055,.045,5,bay)
+        box(neon,.15,3.51,z,.1,.065,5,bay)
+      }
+    }
+  })
   function strip(
     mat: PBRMaterial,
     a: number,
@@ -242,6 +285,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       Array.from({ length: count + 1 }, (_, k) => {
         const p = segments[(start + k) % N];
         const off=d+Math.sign(d)*(p.width-8)
+        const station=pit.at[(start+k)%N]
+        if(d>0&&station>=0&&station<=pit.length&&!pit.divided(station))return new V(p.x+p.tz*off,p.y+.001,p.z-p.tx*off)
         return new V(p.x + p.tz * off,p.y+y + j * h,p.z-p.tx*off);
       }),
     );
@@ -272,9 +317,9 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       track,
     );
   if(straight)for (let i = 0; i < 10; i++) {
-    box(glass, 22, 3, i * 12, 10, 6, 11.8, track);
-    box(white, 22, 6, i * 12, 12, 0.4, 12, track);
-    box(red, 16.9, 3.7, i * 12, 0.2, 0.42, 12, track);
+    box(glass, 30.0, 3, i * 12, 10, 6, 11.8, track);
+    box(white, 30.0, 6, i * 12, 12, 0.4, 12, track);
+    box(red, 24.9, 3.7, i * 12, 0.2, 0.42, 12, track);
     for (let j = 0; j < 6; j++)
       box(
         j % 2 ? red : silver,
@@ -294,12 +339,12 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
   light.emissiveColor = new Color3(0.65, 0.61, 0.55);
   if(straight)for (let i = 0; i < 20; i++) {
     const z = i * 6 - 5;
-    box(concrete, 16.7, 2.84, z, 0.55, 5.7, 0.32, track);
-    box(shade, 16.92, 1.55, z + 3, 0.12, 3.1, 5.5, track);
+    box(concrete, 24.7, 2.84, z, 0.55, 5.7, 0.32, track);
+    box(shade, 24.92, 1.55, z + 3, 0.12, 3.1, 5.5, track);
     for (let j = 0; j < 4; j++)
-      box(silver, 16.8, 1 + j * 0.49, z + 3, 0.12, 0.045, 5.4, track);
-    box(black, 16.36, 5.89, z, 1.7, 0.18, 6, track);
-    box(light, 15.49, 5.66, z, 0.09, 0.07, 5.7, track);
+      box(silver, 24.8, 1 + j * 0.49, z + 3, 0.12, 0.045, 5.4, track);
+    box(black, 24.36, 5.89, z, 1.7, 0.18, 6, track);
+    box(light, 23.49, 5.66, z, 0.09, 0.07, 5.7, track);
     box(silver, -26, 6.2, z, 0.18, 12.4, 0.18, track);
     box(shade, -21, 11.3, z, 13, 0.19, 6, track).rotation.z = -0.105;
     box(white, -14.53, 10.57, z, 0.19, 0.61, 6, track);
@@ -307,12 +352,33 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     for (let j = 0; j < 5; j++)
       box(shade, -17 - j * 1.5, 1.59 + j * 0.64, z, 1.4, 0.14, 6, track);
   }
-  for (let i = 0; i < 14; i++) {
-    const p = segments[Math.floor(i*N/14)];
-    const x = p.x + p.tz * 17,
-      z = p.z - p.tx * 17;
-    if(project(x,z).distance<15)continue;box(silver, x, 7+p.y, z, 0.17, 14, 0.17, track);
+  if(straight){
+    // Lightweight cantilever bays, glazing mullions and overhead service gantries.
+    for(let j=0;j<20;j++){
+      const z=j*6-5
+      box(silver,-20.2,8.65,z,12.5,.16,.16,track).rotation.z=.34
+      box(light,-15.3,10.22,z+3,.36,.1,5.6,track)
+      box(enamel,25.2,7.46,z+3,.45,2.36,6,track)
+      box(glass,25.0,7.36,z+3,.22,2.04,5.86,track)
+      for(let k=0;k<3;k++)box(silver,24.85,7.38,z+k*2,.09,2.07,.075,track)
+      box(white,29.5,8.71,z+3,12,.22,6,track)
+      box(light,23.6,8.55,z+3,.08,.08,5.9,track)
+      box(silver,24.4,9.25,z,.1,1.03,.1,track)
+      box(silver,24.4,9.75,z+3,.09,.09,6,track)
+      box(silver,24.4,9.25,z+3,.085,.085,6.06,track).rotation.x=j%2?.16:-.16
+    }
+  }
+  const towers=Math.ceil(layout.length/42)
+  for (let i = 0; i < towers; i++) {
+    const p = segments[Math.floor(i*N/towers)];
+    const side=i%2===0?1:-1
+    const x = p.x + p.tz * 15*side,
+      z = p.z - p.tx * 15*side;
+    if(project(x,z).apron&&side>0||project(x,z).distance<14)continue;box(silver, x, 7+p.y, z, 0.17, 14, 0.17, track);
     box(shade, x, 14+p.y, z, 3, 1.2, 0.32, track);
+    box(light,x,13.95+p.y,z+.18,2.82,.92,.04,track)
+    box(silver,x-p.tz*side*3,12+p.y,z+p.tx*side*3,.14,.14,6,track).rotation.y=Math.atan2(-p.tz,p.tx)
+    box(light,x-p.tz*side*5.6,11.9+p.y,z+p.tx*side*5.6,.8,.13,2,track).rotation.y=Math.atan2(p.tx,p.tz)
     for (let j = 0; j < 5; j++)
       box(light, x - 1.2 + j * 0.6, 14+p.y, z - 0.18, 0.5, 0.92, 0.04, track);
   }
@@ -346,6 +412,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     }
   }
   const sky = new Color4(0.48, 0.74, 0.95, 1),
+    storm=new Color4(.41,.48,.56,1),
     night = new Color4(0.065, 0.068, 0.08, 1);
   s.fogColor = new Color3(0.76, 0.84, 0.91);
   s.fogDensity = 0.0026;
@@ -353,6 +420,11 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     yaw = 0,
     previous = 0,
     nod = 0;
+  const waiting=await apron(s,track,layout,sign)
+  let guests:Parameters<ReturnType<typeof grid>>[0]=[]
+  const rivals=grid(car,layout)
+  let remote:ReturnType<typeof rivals>
+  let showing=false,releaseTime=0,lastStops=0
   const animateService = await service(s, car, shadows);
   const weather = conditions(s, car, sun, asphalt);
   let adaptive = false,
@@ -361,6 +433,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     elapsed = 0;
   return {
     e,
+    incident:await incidents(s,layout,shadows),
+    grid:(...args:Parameters<typeof rivals>)=>{guests=args[0];remote=rivals(...args)},
     backend: e instanceof WebGPUEngine ? "WebGPU" : "WebGL 2",
     quality(level: number) {
       e.setHardwareScalingLevel(
@@ -373,14 +447,20 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       shadows.mapSize = [512, 512, 1024, 2048, 4096][level];
       e.resize();
     },
-    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false) {
+    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true) {
+      const opacity=!menu&&c.ghost>0?.55:1
+      if(car.metadata!==opacity){car.metadata=opacity;for(const mesh of car.getChildMeshes())mesh.visibility=opacity}
+
+      guide.setEnabled(guidance&&!menu)
       setLighting(menu, mode);
+      const watt=mode===3?6:mode===2?1.7:.58
+      light.emissiveColor.set(watt,watt*.97,watt*.92)
       track.setEnabled(!menu);
       stage.setEnabled(menu);
-      s.clearColor = menu || mode === 3 ? night : sky;
+      s.clearColor = menu || mode === 3 ? night : mode===2 ? storm : sky;
       s.fogMode = menu ? 0 : Scene.FOGMODE_EXP2;
       const surface=project(c.x,c.z,c.index)
-      const base=menu?0:surface.y
+      const base=menu?0:surface.y+(c.lane>=0?.01:0)
       car.rotation.x=menu?0:surface.pitch
       car.position.set(menu?0:c.x,base,menu?0:c.z);
       car.rotation.y = menu ? 0 : c.heading;
@@ -388,7 +468,9 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
         .copyFrom(car.position)
         .subtractInPlace(sun.direction.scale(20));
       weather(menu ? 0 : mode, c.speed);
-      updateCar(c, !menu && cockpit, mode === 2);
+      const servicing=!menu&&c.service>=0
+      const cinematic=servicing&&serviceCam
+      updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu);
       const ratio = e.getAspectRatio(cam);
       cam.fov = menu ? 0.59 : ratio < 1 ? 1.24 : 0.98;
       if (menu) {
@@ -423,28 +505,53 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
           ratio < 1
             ? 1.24
             : cockpit
-              ? 1.045
+              ? 1.09
               : 0.87 + Math.min(0.07, c.speed * 0.0009);
 
         cam.position
           .copyFrom(car.position)
-          .addInPlace(f.scale(cockpit ? -0.09 : -7.68));
+          .addInPlace(f.scale(cockpit ? -0.055 : -6.98));
         cam.position.y = cockpit
-          ? 0.965 + vibration - nod
-          : 2.43 + vibration * 0.5;
+          ? 1.023 + vibration - nod
+          : 2.08 + vibration * 0.5;
         const target = car.position.add(f.scale(cockpit ? 15 : 7));
-        target.y = cockpit ? -0.49 - nod * 12 : 0.57;
+        target.y = cockpit ? 0.17 - nod * 12 : 0.57;
         if(rear){cam.position.copyFrom(car.position).addInPlace(f.scale(-2.5));cam.position.y=1.32;target.copyFrom(car.position).subtractInPlace(f.scale(16));target.y=.88}
         cam.position.y+=base+(cockpit?0:surface.pitch*6)
         target.y+=base-surface.pitch*(cockpit?15:7)
         cam.setTarget(target);
       }
-      animateService(serviceTime);
+      if(showing&&!servicing&&c.stops>lastStops)releaseTime=.85
+      lastStops=c.stops;showing=servicing
+      releaseTime=menu||servicing?0:Math.max(0,releaseTime-e.getDeltaTime()/1000)
+      const t=c.poseTime
+      if(servicing&&c.service<approach)animateService(-1)
+      else if(releaseTime>0)animateService(5,true,true)
+      else if(!servicing&&!menu&&remote&&serviceTime<0){
+        remote.root.position.y=project(remote.root.position.x,remote.root.position.z).y
+        animateService(remote.time,true,false,remote.root,remote.slot)
+      }else animateService(servicing?Math.min(5,t*5/3.4):serviceTime,servicing, false,car,menu?0:c.slot,servicing&&c.clearing)
+      if(cinematic){
+        // Track across the open side of the stall. Zoom from above the gun operator.
+        const ease=(a:number,b:number)=>{const u=Math.max(0,Math.min(1,((c.service<approach?c.service-approach:t)-a)/(b-a)));return u*u*(3-2*u)}
+        const side=ease(.18,.92),close=ease(.82,1.42)*(1-ease(2.05,2.61)),rear=ease(2.25,3.34)
+        const x=-4.4-1.95*(1-ease(-approach,0))-side*1.55+close*1.75+rear*1.5,z=4.55*(1-side)+close*1.85-4.4*rear
+        const local=(x:number,y:number,z:number)=>new V(c.x+x*Math.cos(c.heading)+z*Math.sin(c.heading),base+y,c.z-x*Math.sin(c.heading)+z*Math.cos(c.heading))
+        cam.position.copyFrom(local(x,2.94+close*.32,z))
+        cam.fov=(ratio<1?1.21:.88)-close*.27
+        cam.setTarget(local(-1.14*close,.48,1.68*close))
+      }
       if (serviceTime >= 0) {
         cam.fov = ratio < 1 ? 1.12 : 0.75;
         cam.position.set(3.07 + serviceTime * 0.13, 1.22, 4.29);
         cam.setTarget(new V(0.78, 0.55, 1.04));
       }
+      if(view>=2&&!menu&&!cinematic){
+        const p=segments[(c.index+(view===2?9:25)-(view===2?0:c.index%25))%N]
+        cam.position.set(p.x-10*p.tz,p.y+(view===2?6:2),p.z+10*p.tx)
+        cam.fov=view===2?.95:.72;cam.setTarget(car.position.add(new V(0,.5,0)))
+      }
+      waiting(c,guests,menu,c.service>=0?Math.max(0,c.slot):remote?.slot??-1)
       if (adaptive && !menu) {
         elapsed += Math.min(150, e.getDeltaTime());
         if (++frames >= 90) {

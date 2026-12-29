@@ -1,0 +1,32 @@
+
+.broadcast,.release{--accent:#ffcf20;position:fixed;top:max(3vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;display:flex;align-items:center;background:#12161df5;color:#fff;border-left:3px solid var(--accent);border-radius:3px;box-shadow:0 6px 24px #0005;padding:7px 11px;gap:12px;white-space:nowrap;text-transform:uppercase;font:italic 900 clamp(12px,1.12vw,17px) Arial,sans-serif;animation:announce .3s both}
+.broadcast>b{background:var(--accent);color:#11151b;padding:6px 8px;transform:skewX(-8deg)}
+.broadcast small{display:block;font:700 .66em Arial;letter-spacing:.08em;color:#d3d9e1;overflow:hidden;animation:compact .4s 3.2s both}
+.broadcast output{font:800 1em monospace;color:#59eca0;border-left:1px solid #ffffff40;padding-left:10px;min-width:8ch;font-variant-numeric:tabular-nums}
+.broadcast .deficit{color:#ff6370}
+.broadcast.red{--accent:#ff5862}
+.broadcast.green,.release{--accent:#4aed96;animation:announce .3s both,depart .36s 3s forwards}
+.release{top:71%;color:#50ffa0}
+@keyframes compact{from{max-height:22px;margin-top:4px}to{max-height:0;margin-top:0}}
+@keyframes announce{from{opacity:0;transform:translate(-50%,-24px)}}
+@keyframes depart{to{opacity:0;transform:translate(-50%,-25px);visibility:hidden}}
+.compoundPanel{position:fixed;z-index:18;right:3vw;top:50%;transform:translateY(-50%);width:min(420px,94vw);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:20px;background:linear-gradient(140deg,#242936fa,#0d1017fa 70%);border:1px solid #626976;border-top:3px solid #ff243c;color:white;box-shadow:0 10px 50px #0009;border-radius:6px;font:500 13px Arial;animation:pitIn .24s both}
+@keyframes pitIn{from{opacity:0;transform:translate(18px,-50%)}}
+.compoundPanel header,.compoundPanel footer,.compoundPanel>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.compoundPanel header{font:bold 11px monospace;letter-spacing:.12em;color:#b1bdce}
+.compoundPanel header span{color:#65ecc2}
+.compoundPanel h2{font:italic 900 28px Arial;text-transform:uppercase;margin:12px 0 3px}
+.compoundPanel p{color:#c9d1da;margin:4px 0 10px}
+.condition{font:12px monospace;margin-bottom:10px}
+.compoundPanel button{background:#ffffff09;color:white;font:700 13px Arial;padding:10px;margin:0;letter-spacing:0;border-radius:4px;text-align:left;transition:background .18s}
+.compoundPanel section button{border:1px solid #ffffff1a;width:100%;display:flex;align-items:center;gap:12px;margin:4px 0;padding:3px 12px}
+.compoundPanel section button[aria-pressed=true]{border-color:#f43b51;background:#7c223461;box-shadow:inset 3px 0 #ff2643}
+.compoundPanel img{width:52px;height:52px}
+.compoundPanel i{margin-left:auto;font:24px Arial}
+.compoundPanel small{display:block;margin-top:4px;text-transform:none;color:#bcc6d3;font:12px Arial}
+.compoundPanel em{color:#64eecb;margin-left:8px;font:700 9px Arial}
+.compoundPanel footer{margin:14px 0}
+.compoundPanel div button:last-child{background:#e51933;flex:1;text-align:center}
+@media(max-width:850px),(max-height:550px){.broadcast{font-size:11px;gap:6px;padding:4px 6px;top:2%;max-width:98vw}.broadcast~.tower{top:16%}.compoundPanel{padding:10px;width:min(390px,94vw)}.compoundPanel img{width:31px;height:31px}.compoundPanel h2{font-size:17px;margin:4px 0}.compoundPanel p,.compoundPanel footer,.condition{font-size:11px;margin:4px 0}.compoundPanel section button{padding:1px 6px;margin:2px 0}.compoundPanel small{font-size:10px;margin-top:1px}.compoundPanel div button{font-size:11px}}
+
+.broadcast em{color:white}.compoundPanel *{touch-action:pan-y}.compoundPanel footer{letter-spacing:0}
