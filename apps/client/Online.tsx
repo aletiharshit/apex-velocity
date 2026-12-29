@@ -1,4 +1,5 @@
-import {useState} from 'react'
+import {Distance,grandPrix} from "./Distance"
+import {useEffect,useState} from 'react'
 import {Client,type Room} from 'colyseus.js'
 import {Simulation} from "./Simulation"
 import {defaults,paints,version,type Lobby,type Options,type Snapshot,type State} from '../../packages/networking/protocol.ts'
@@ -55,12 +56,13 @@ export const net={
  history.replaceState(null,'','/');this.onExit()
  }
 }
-export function Config({o,set}:{o:Options,set:(next:Options)=>void}){
+export function Config({o,set,invalid}:{invalid:(v:boolean)=>void,o:Options,set:(next:Options)=>void}){
+ const [distance,setDistance]=useState('')
  const list=(key:keyof Options,values:(string|number)[])=> <select aria-label={key} value={String(o[key])} onChange={e=>set({...o,[key]:values[e.target.selectedIndex]})}>{values.map(v=><option key={v}>{v}</option>)}</select>
  return <div className="grid config">
- <label>Circuit<select aria-label="Circuit" value={o.id} onChange={e=>set({...o,id:e.target.value})}>{catalog.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+ <label>Circuit<select aria-label="Circuit" value={o.id} onChange={e=>set({...o,id:e.target.value,laps:distance==="gp"?grandPrix[e.target.value]:o.laps})}>{catalog.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
  <label>Conditions<select aria-label="Conditions" value={o.weather} onChange={e=>set({...o,weather:+e.target.value})}>{conditions.map((w,i)=><option key={i} value={i}>{w}</option>)}</select></label>
- <label>Laps{list('laps',[1,2,3,5,10,20,50])}</label>
+ <Distance id={o.id} laps={o.laps} change={laps=>set({...o,laps})} mode={{value:distance,set:setDistance}} invalid={invalid}/>
  <label>Grid size{list('capacity',Array.from({length:19},(_,i)=>i+2))}</label>
  <label>AI drivers{list('bots',Array.from({length:o.capacity-1},(_,i)=>i))}</label>
  <Simulation value={o.rules} pace={o.pace} set={(rules,pace)=>set({...o,rules,pace})}/>
@@ -69,7 +71,9 @@ export function Config({o,set}:{o:Options,set:(next:Options)=>void}){
 }
 export function Online({track,transmission}:{track:string,transmission:boolean}){
  const [name,setName]=useState(localStorage.driver||'Guest'),[code,setCode]=useState(invite||''),[password,pass]=useState(''),[o,set]=useState({...defaults,id:track}),[color,paint]=useState(0),[auto,gear]=useState(transmission),[chat,say]=useState(''),[copied,note]=useState(''),[rooms,show]=useState<any[]>([])
+ const [bad,invalid]=useState(false)
  const lobby=net.lobby,self=net.self,host=lobby&&self&&lobby.host===self.id
+ useEffect(()=>invalid(false),[lobby?.code,host])
  const link=location.origin+'/join/'+lobby?.code
  async function copy(text:string){
  try{await navigator.clipboard.writeText(text);note('Copied')}catch{window.prompt('Copy invitation',text)}
@@ -99,8 +103,8 @@ export function Online({track,transmission}:{track:string,transmission:boolean})
  <button onClick={()=>browse(false)}>Public lobbies</button><button onClick={()=>browse(true)}>Quick match</button></div>
  {rooms.map(r=><button key={r.code} onClick={()=>connect(true,r.code)}>{r.title}　{entry(r.id)?.name}　{r.count}/{r.max}{r.protected?' · Password':''}</button>)}
  <p>{copied}</p>
- <h3>CREATE A ROOM</h3><div className="filters"><input aria-label="Room name" maxLength={36} value={o.title} onChange={e=>set({...o,title:e.target.value})}/><button onClick={()=>set({...o,public:!o.public})}>{o.public?'Public':'Private'}</button><button className="primary" disabled={net.pending} onClick={()=>connect(false)}>Create room</button></div>
- <Config o={o} set={set}/></>:<>
+ <h3>CREATE A ROOM</h3><Config invalid={invalid} o={o} set={set}/><div className="filters"><input aria-label="Room name" maxLength={36} value={o.title} onChange={e=>set({...o,title:e.target.value})}/><button onClick={()=>set({...o,public:!o.public})}>{o.public?'Public':'Private'}</button><button className="primary" disabled={net.pending||bad} onClick={()=>connect(false)}>Create room</button></div>
+ </>:<>
  <h2>{lobby.config.title}</h2>
  <div className="filters"><strong data-testid="code">{lobby.code}</strong>
  <button onClick={()=>copy(lobby.code)}>Copy code</button><button onClick={()=>copy(link)}>Copy invite</button>
@@ -117,11 +121,11 @@ export function Online({track,transmission}:{track:string,transmission:boolean})
  <p>{net.loaded===lobby.asset?'Circuit loaded':'Loading circuit…'}</p>
  <div className="filters"><button disabled={net.loaded!==lobby.asset} onClick={()=>net.send('ready',self?.ready?'':net.loaded)}>{self?.ready?'Not ready':'Ready'}</button>
  {lobby.config.lock==='Free'&&<button onClick={()=>net.send('auto',!self?.auto)}>{self?.auto?'Automatic':'Manual'}</button>}
- {host&&<button className="primary" disabled={lobby.players.length<2||lobby.players.some(p=>!p.ready)} onClick={()=>net.send('start')}>Start race</button>}</div>
+ {host&&<button className="primary" disabled={bad||lobby.players.length<2||lobby.players.some(p=>!p.ready)} onClick={()=>net.send('start')}>Start race</button>}</div>
  <p>LOBBY CHAT</p>{lobby.messages.map((m,i)=><p key={i}>{m}</p>)}
  <form onSubmit={e=>{e.preventDefault();net.send('chat',chat);say('')}}><input aria-label="Message" maxLength={140} value={chat} onChange={e=>say(e.target.value)}/><button>Send</button></form></div>
  <div><MapLine c={entry(lobby.config.id)!}/><strong>{entry(lobby.config.id)?.name}</strong>
- {lobby.config.laps} {lobby.config.laps===1?"LAP":"LAPS"}　 /　 {conditions[lobby.config.weather]}　 /　 {lobby.config.lock}
- {host&&<Config o={lobby.config} set={next=>net.send('settings',next)}/>}</div></div></>}
+ <b data-testid="room-distance">{lobby.config.laps} {lobby.config.laps===1?"LAP":"LAPS"}</b>　 /　 {conditions[lobby.config.weather]}　 /　 {lobby.config.lock}
+ {host&&<Config invalid={invalid} o={lobby.config} set={next=>net.send('settings',next)}/>}</div></div></>}
  </article>
 }

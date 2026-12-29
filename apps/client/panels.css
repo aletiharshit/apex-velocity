@@ -55,3 +55,11 @@ main:not(.pause) section:has(h1) button:not(.gearPref){min-width:10vw}
 .tower span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tower b{width:15px}.tower .mine{background:#a90a23}.tower footer{padding:5px;color:#ce92ff}
 .tower.west~.tyres.Left,.tower.east~.tyres.Right{top:auto;bottom:9%}
 @media(max-height:600px),(max-width:850px){.tower{top:4%;left:31%!important;right:auto;width:145px;font-size:9px;max-height:26vh}.tower div{padding:2px}.tower.west~.tyres.Left,.tower.east~.tyres.Right{top:43%;bottom:auto}.strategy{overflow:auto}}
+
+.panel .distance{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;background:#191f2a;border-left:4px solid #ff304b;padding:14px;margin:12px 0}
+.panel .distance label{flex:1 1 220px;min-width:0}
+.panel .distance select,.panel .distance input{box-sizing:border-box;display:block;width:100%;margin-top:7px;font-size:16px;border-color:#ff5266}
+.distance input:invalid{outline:2px solid #ff5266}
+.setup{align-items:start}.setup>div,.lobby>div{min-width:0}
+.panel .raceAction{padding:16px 0;display:grid;gap:8px;color:#ff5266;letter-spacing:2px}
+@media(max-width:660px){.setup{display:flex;flex-direction:column-reverse;align-items:stretch}.panel .raceAction button{font-size:14px}.panel .distance{padding:10px}}

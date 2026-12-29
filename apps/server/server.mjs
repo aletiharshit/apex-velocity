@@ -29,7 +29,7 @@ function options(o={}){
  if(!o||typeof o!=='object')o={}
  const capacity=int(o.capacity,2,20,defaults.capacity)
  return {title:text(o.title,36)||defaults.title,public:o.public===true,capacity,
- id:entry(o.id)?.id||'ridge',weather:int(o.weather,0,3,0),laps:int(o.laps,1,50,1),
+ id:entry(o.id)?.id||'ridge',weather:int(o.weather,0,3,0),laps:int(o.laps,1,100,defaults.laps),
  bots:int(o.bots,0,capacity-2,0),rules:rules(o.rules),pace:Number.isFinite(o.pace)?Math.min(1.1,Math.max(0,o.pace)):.7,
  lock:['Automatic','Manual'].includes(o.lock)?o.lock:'Free'}
 }
@@ -125,6 +125,7 @@ class Race extends Room{
  this.players.get(data).kicked=true;this.clients.find(x=>x.sessionId===data)?.leave(4010);return
  case 'settings':{
  if(!host||!data)return
+ if(data.laps!==undefined&&!int(data.laps,1,100,0))return
  const cfg=options({...this.config,...data})
  if(cfg.capacity-cfg.bots<this.players.size)return
  if(cfg.id!==this.config.id)this.track=layout(cfg.id)
@@ -169,7 +170,7 @@ class Race extends Room{
  if(!p.info.bot&&!p.info.online)continue
  running=true
 
- if(p.info.bot)pilot(p.car,this.track,this.config.pace,field,field.indexOf(p.car),this.control.restricted,this.config.rules.aggression)
+ if(p.info.bot)pilot(p.car,this.track,this.config.pace,field,field.indexOf(p.car),this.control.restricted,this.config.rules.aggression,this.config.laps)
  else{
  const a=performance.now()-p.last>400?input():p.control
  const {lap,gate}=p.car
@@ -179,7 +180,7 @@ class Race extends Room{
  }
  if(!p.car.retired&&p.car.lap>this.config.laps){p.finish=this.elapsed+p.car.penalty;this.grace ||=this.elapsed+60}
  }
- if((!running&&[...this.players.values()].every(p=>p.finish||p.car.retired||p.left))||this.grace&&this.elapsed>=this.grace||this.elapsed>7200){this.phase='finished';this.sync();this.snapshot();return}
+ if((!running&&[...this.players.values()].every(p=>p.finish||p.car.retired||p.left))||this.grace&&this.elapsed>=this.grace){this.phase='finished';this.sync();this.snapshot();return}
  }
  if(this.tick%6===0)this.snapshot()
  }

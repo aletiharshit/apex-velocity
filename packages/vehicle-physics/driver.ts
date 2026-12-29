@@ -57,16 +57,17 @@ export function pilot(
   number = 0,
   restricted = false,
   aggression = 0.65,
+  raceLaps = Infinity,
 ) {
   if (
     c.request < 0 &&
     c.lane < 0 &&
-    (Math.max(...c.wear) > 0.58 ||
+    (Math.max(...c.wear) > (c.lap===raceLaps ? 0.88 : 0.58) ||
       c.damage > 0.4 ||
       Math.max(...c.tyres) > 0.65 ||
       (c.wet && c.compound < 3))
   )
-    c.plan(c.wet ? 4 : 2, c.damage > 0.4);
+    c.plan(c.wet ? 4 : raceLaps-c.lap<=3 ? 0 : 2, c.damage > 0.4);
   c.assist=true
   if (c.lane >= 0) {
     c.step(0, true, false);

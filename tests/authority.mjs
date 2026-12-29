@@ -4,7 +4,8 @@ import {ridge} from '../packages/track-system/index.ts'
 import {version} from '../packages/networking/protocol.ts'
 const url=process.env.GAME_URL||'http://127.0.0.1:2567'
 const client=()=>new Client(url.replace('http','ws'))
-const opt={version,password:'race-test',config:{capacity:2,laps:1}}
+const distance=Number(process.env.TEST_LAPS||1)
+const opt={version,password:'race-test',config:{capacity:2,laps:distance}}
 const a=await client().create('race',opt)
 const code=a.roomId
 let lobby
@@ -15,7 +16,7 @@ b.onMessage('lobby',()=>{})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const steered=new Set()
 const result=new Promise((resolve,reject)=>{
- const stop=setTimeout(()=>reject(Error('no finish')),140000)
+ const stop=setTimeout(()=>reject(Error('no finish')),140000*distance)
  for(const r of [a,b]){
  let first=true
  r.onMessage('snapshot',v=>{
@@ -43,13 +44,15 @@ const result=new Promise((resolve,reject)=>{
 a.send('ready',ridge.id);b.send('start');await wait(250)
 assert.equal(lobby.phase,'lobby')
 a.send('ready','AV-01');b.send('ready','AV-01');await wait(250)
+b.send('settings',{laps:99});await wait(250);assert.equal(lobby.config.laps,distance)
+a.send('settings',{laps:101});await wait(250);assert.equal(lobby.config.laps,distance)
 a.send('settings',{weather:1});await wait(250)
 assert.ok(lobby.players.every(p=>!p.ready))
 a.send('ready','AV-01');b.send('ready','AV-01');await wait(250)
-a.send('start')
+a.send('start');a.send('settings',{laps:100})
 const frame=await result
 assert.equal(steered.size,2)
-assert.ok(frame.cars.every(c=>c.finish>50&&c.lap===2&&c.best>50))
+assert.ok(frame.cars.every(c=>c.finish>50&&c.lap===distance+1&&c.best>50))
 assert.ok(frame.cars.every(c=>c.stops===1&&c.compound===(c.id===a.sessionId?0:2)))
 console.log(frame.cars.map(c=>[c.rank,c.finish,c.hits]))
 await a.leave();await b.leave()

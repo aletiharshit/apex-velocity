@@ -1,3 +1,9 @@
+## Race distance configuration
+
+Circuits → choose a track → Number of Laps. Quick Race uses the last started solo distance (initially five). The old small setup selector omitted several distances, Quick Race skipped it, and online validation capped laps at 50. Multiplayer hosts now set 1–100 laps before the countdown. Changes reset readiness. Race distance informs late-stint AI tyre planning without scaling wear. No fuel simulation exists. Full Grand Prix uses scheduled counts by layout, with a fictional 100-lap Ridge event.
+
+Local production build and TypeScript passed. 177 automated tests passed including a 10-lap Ridge AI run. Chrome tests covered 3, 10, custom 100, Spa 44, and emulated mobile Monaco 78, invalid custom input, saved distance, keyboard, touch and Soft pit service. Two clients synced 53 → 100 → 10 and reconnected at 10. Server tests completed 3 laps in 228.450 and 230.217 seconds and 1 lap in 86.092 and 88.100 seconds. Non-host changes, invalid 101 and post-start edits were rejected. No physical phone, full-length GP or public rollout tested for this change.
+
 ## Deployment preparation
 
 Vercel frontend and Railway service files are in the root. SQLite migration retains previous times and records guest classifications. No public deployment has been performed. See DEPLOYMENT.md.

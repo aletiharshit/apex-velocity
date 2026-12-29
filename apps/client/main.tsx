@@ -1,5 +1,6 @@
 import {RaceBanner} from './RaceBanner'
 import {Tower,TimingSettings,Records} from './Timing'
+import {savedLaps} from "./Distance"
 import {Route} from './Circuits'
 import {Tyres,PitSettings,prefsPit} from "./Tyres"
 import {health,pressure} from "../../packages/vehicle-physics/tyres.ts"
@@ -203,7 +204,7 @@ function render() {
     {!finished&&follow&&<button className="primary" onClick={()=>{watching=true;render()}}>Spectate Race</button>}
     <button onClick={()=>{stats=!stats;render()}}>View Race Statistics</button><button onClick={leave}>Main menu</button>
     {!net.online&&<button onClick={restart}>Restart Race</button>}</section></article>:
-    !game&&!error?<article className="panel"><h2>APEX VELOCITY</h2>Loading garage and circuit…</article>:records?<Records back={()=>{records=false;render()}}/>:mode==="online"?<Online track={active.id} transmission={auto}/>:mode==="results"?<article className="panel"><nav>AV　 /　 SERVER RESULTS<button onClick={()=>net.exit()}>Leave room</button></nav><h2>FINISH</h2>{ranked.map(c=><div key={c.id} className="row">P{c.rank}　{net.lobby?.players.find(p=>p.id===c.id)?.name}　{c.finish?time(c.finish):"DNF"}</div>)}</article>:mode==="paused"&&net.online?<article className="panel"><h2>ONLINE RACE</h2><p>The race continues while this menu is open.</p><button onClick={()=>change("drive")}>Resume</button><button onClick={()=>net.exit()}>Leave room</button></article>:simulation?<article className="panel"><nav>APEX VELOCITY<button onClick={()=>{simulation=false;render()}}>Back</button></nav><button onClick={()=>{localStorage.fx=localStorage.fx==="off"?"on":"off";render()}}>Impact sparks · {localStorage.fx==="off"?"Off":"On"}</button><TimingSettings refresh={render}/><PitSettings refresh={render}/><Simulation offline value={sim} pace={botPace} adaptive={adaptive} set={save}/><p>Applies at the next race start. Online rules are set by the host.</p></article>:audioPanel?<AudioSettings back={()=>{audioPanel=false;render()}}/>:controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{rules:sim,pace:botPace,adaptive,id:active.id,laps:laps||3,bots:bots.length||5,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>{car.retired?"DNF · RETIRED":"🏁 P"+position+" / "+(bots.length+1)}</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
+    !game&&!error?<article className="panel"><h2>APEX VELOCITY</h2>Loading garage and circuit…</article>:records?<Records back={()=>{records=false;render()}}/>:mode==="online"?<Online track={active.id} transmission={auto}/>:mode==="results"?<article className="panel"><nav>AV　 /　 SERVER RESULTS<button onClick={()=>net.exit()}>Leave room</button></nav><h2>🏁 FINISH · {laps} L</h2>{ranked.map(c=><div key={c.id} className="row">P{c.rank}　{net.lobby?.players.find(p=>p.id===c.id)?.name}　{c.finish?time(c.finish):"DNF"}</div>)}</article>:mode==="paused"&&net.online?<article className="panel"><h2>ONLINE RACE</h2><p>The race continues while this menu is open.</p><button onClick={()=>change("drive")}>Resume</button><button onClick={()=>net.exit()}>Leave room</button></article>:simulation?<article className="panel"><nav>APEX VELOCITY<button onClick={()=>{simulation=false;render()}}>Back</button></nav><button onClick={()=>{localStorage.fx=localStorage.fx==="off"?"on":"off";render()}}>Impact sparks · {localStorage.fx==="off"?"Off":"On"}</button><TimingSettings refresh={render}/><PitSettings refresh={render}/><Simulation offline value={sim} pace={botPace} adaptive={adaptive} set={save}/><p>Applies at the next race start. Online rules are set by the host.</p></article>:audioPanel?<AudioSettings back={()=>{audioPanel=false;render()}}/>:controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{rules:sim,pace:botPace,adaptive,id:active.id,laps:savedLaps(),bots:bots.length||5,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>{car.retired?"DNF · RETIRED":"🏁 P"+position+" / "+(bots.length+1)}</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>{laps} L · Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
       <>
         <div className="clock">
           GARAGE　 /　 WHEEL SERVICE
@@ -231,7 +232,7 @@ function render() {
         {!!myResult?.finish&&<div className="lights">FINISH　P{myResult.rank}</div>}
         <div className="clock" hidden={!hudOn}>
         {(net.online||bots.length>0)&&<>P{position}/{net.frame?.cars.length||bots.length+1}　{net.online?net.ping+" ms · "+net.lobby?.code:"AI GRID"}<br/></>}
-          {car.ghost>0?<b style={{color:"#89edff"}}>GHOST · {car.ghost.toFixed(1)} s</b>:entry(active.id)?.name}　 {climates[climate]}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8
+          {car.ghost>0?<b style={{color:"#89edff"}}>GHOST · {car.ghost.toFixed(1)} s</b>:entry(active.id)?.name}　 {climates[climate]}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8 {laps===car.lap?" · FINAL LAP":""}
           <strong>{time(car.time)}</strong>BEST　{time(Math.min(car.best,pb(active.id)))}<br/>{auto?"AUTO":"MAN"}　{Math.round(car.rpm)} RPM {car.limiter?" · LIMIT":""}<br/>{compounds[car.compound]} · {Math.round(100*Math.max(...car.wear))}% wear {car.penalty?" +"+car.penalty+"s":""}<br/>
           {car.blue&&<div style={{background:"#005bbd"}}>BLUE · YIELD</div>}
           {car.retired?"RETIRED":car.level&&Math.max(car.damage,car.rear,car.suspension,...car.tyres)>.1?<div style={{color:"#ffb245"}}>Wings {Math.round(car.damage*100)} / {Math.round(car.rear*100)}% · Suspension {Math.round(car.suspension*100)}% {Math.max(...car.tyres)>.65?" · TYRE · BOX":""}</div>:null}
@@ -369,7 +370,7 @@ function render() {
                   <button
                     className="primary"
                     disabled={!game}
-                    onClick={menu ? ()=>{laps=laps||3;if(!bots.length)bots=Array.from({length:5},()=>new Car(active));restart()} : () => change("drive")}
+                    onClick={menu ? ()=>{laps=savedLaps();if(!bots.length)bots=Array.from({length:5},()=>new Car(active));restart()} : () => change("drive")}
                   >
                     {!game
                       ? "Preparing circuit…"
@@ -485,7 +486,7 @@ function boot(){return create(canvas,active)
           if(laps)director.update(field,active,sim);else recover(car,active,field)
           if(director.suspended){acc-=dt;continue}
           car.step(steer,gas,brake,auto)
-          if(car.started)for(const bot of bots)if(bot.retired)bot.coast();else if(bot.lap<=laps)pilot(bot,active,botPace,field,field.indexOf(bot),director.restricted,sim.aggression)
+          if(car.started)for(const bot of bots)if(bot.retired)bot.coast();else if(bot.lap<=laps)pilot(bot,active,botPace,field,field.indexOf(bot),director.restricted,sim.aggression,laps)
           if(car.started)total+=dt
           if(Number.isFinite(car.best)&&car.best<pb(active.id))localStorage.setItem('best:'+active.id,String(car.best))
           if(laps&&car.lap>laps&&!car.retired){position=1+bots.filter(b=>b.lap>laps).length;
