@@ -1,0 +1,23 @@
+# Apex Velocity 2.0
+
+## Phase 0 • starting point 7620c7f
+
+Clean main at origin and local, previous pre-race configuration work integrated. Work on feature/apex-velocity-2.0 only. Vercel static frontend and Railway persistent backend both track main. Preview builds may run on feature pushes.
+
+React and Vite mount over Babylon WebGPU with WebGL fallback. A live garage shares the scene with circuit rendering. The large initial JS bundle and detailed rival clones are profiling candidates. Track registry serves Ridge and geographic layouts on demand. Pit roads are approximations. Five shared stalls, yellow triggers and timed animated wheel service exist. Hand contact and crew locomotion still need visual QA.
+
+Shared 120 Hz Car simulation drives steering, wheel poses, surface grip, wear, recovery and failures. AI uses curvature and braking profiles. Race control supports neutralization and restarts. Web Audio synthesizes race, contact and service sounds. Express and Colyseus run authoritative rooms. SQLite stores results. Browser preferences and guest identities are local. Never point development at production records.
+
+Public benchmark review via [BrowserGP guide](https://browsergp.com/how-to-play/), [rooms](https://browsergp.com/multiplayer/) and [press material](https://browsergp.com/press/). Guest access, private invites, touch controls and visible customization are useful targets. No comparative driving or FPS claim. No imported assets.
+
+## Gates
+1. Connect team selection, garage, navigation and session validation to existing race starts. Test both input layouts and two clients.
+2. Profile Ridge, isolate garage cost, compare car materials and lighting against fixed cameras before expanding.
+3. Validate thermal, fuel, ERS, setup and AI models against controlled laps.
+4. Verify foot contacts, wheel and repair handoffs, forecasts and sound timing.
+5. Carry qualifying classification into a weekend grid and podium.
+6. Persist career and season standings with migration tests.
+7. Reproduce overtakes from recorded events before adding challenges.
+8. Test ranked identity, friends, ratings and championship rooms.
+9. Check each layout against geographic data including pit merges.
+10. Run device, performance, load and regression gates before release.

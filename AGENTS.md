@@ -11,3 +11,5 @@ Read ROADMAP.md and IMPLEMENTATION_STATUS.md before editing. Keep Phase 1 runnab
 - Preserve the black, racing red, silver and white identity. Update status, tests and asset credits with each milestone.
 
 For graphics changes, preserve the named pivots and manifest contracts in tools/blender. Rebuild both AV–01 GLBs together. Recheck screenshots for halo clearance, hub alignment, legible timing and mobile control overlap. Keep the garage service state separate from race physics until a validated pit lane and service box exist.
+
+2.0 work stays on feature/apex-velocity-2.0. Use loopback GAME_URL and AV_RECORDS=:memory: for regression sessions. See APEX_VELOCITY_2_ROADMAP.md.
