@@ -1,0 +1,165 @@
+.paddock,
+.paddock * {
+  touch-action: pan-y;
+}
+.paddock {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background:
+    linear-gradient(95deg, #090c12 0%, #090c12e6 27%, transparent 64%),
+    linear-gradient(transparent 70%, #080b10ce);
+  padding: 5vh 5vw;
+  display: flex;
+}
+.pitNav {
+  width: min(390px, 90vw);
+  margin: auto 0;
+  animation: paddockIn 0.24s ease-out;
+}
+@keyframes paddockIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.marque {
+  font: italic 1000 clamp(27px, 4vw, 44px)/1 Arial;
+  letter-spacing: -2px;
+  white-space: nowrap;
+}
+.marque i {
+  color: #ff3048;
+}
+.strap,
+.spec {
+  text-transform: uppercase;
+  color: #c2c9d7;
+  margin: 14px 0 22px;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.spec {
+  line-height: 1.55;
+}
+.spec b {
+  border-left: 6px solid;
+  padding-left: 10px;
+  color: white;
+}
+.paddock button {
+  padding: 14px 9px;
+  border-radius: 3px;
+  letter-spacing: 0.7px;
+}
+.paddock .launch {
+  background: #dc102d;
+  color: white;
+}
+.paddock .launch:hover {
+  background: #fa2341;
+}
+.paddock .startGrid {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 14px 18px;
+  margin-bottom: 7px;
+  font: italic 900 21px Arial;
+}
+.pitLinks {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+.pitNav input {
+  display: block;
+  margin: 16px 0;
+  padding: 12px;
+  user-select: text;
+}
+.paddock.showroom {
+  background: linear-gradient(
+    #080b10a6,
+    transparent 24%,
+    transparent 66%,
+    #080b10
+  );
+  flex-direction: column;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 3vh 2vw;
+}
+.showroom .orbitPad {
+  flex: 1;
+  min-height: 150px;
+  cursor: grab;
+  touch-action: none;
+}
+.rack {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rack button[aria-pressed] {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  margin: 4px;
+}
+.rack button[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.rack input {
+  accent-color: #ff3048;
+  vertical-align: middle;
+  touch-action: none;
+}
+@media (max-height: 580px) {
+  .paddock button {
+    padding: 9px 6px;
+    font-size: 10px;
+  }
+  .pitNav {
+    width: 340px;
+  }
+  .strap,
+  .spec {
+    margin: 8px 0;
+    font-size: 10px;
+  }
+  .marque {
+    font-size: 30px;
+  }
+  .paddock .startGrid {
+    padding: 7px 12px;
+    font-size: 16px;
+  }
+  .rack {
+    gap: 4px;
+  }
+  .rack input {
+    width: 76px;
+  }
+}
+@media (orientation: portrait) {
+  .paddock:not(.showroom) {
+    background: linear-gradient(transparent, #080b10ee 52%);
+  }
+  .pitNav {
+    margin: auto auto 0;
+  }
+  .pitNav button {
+    font-size: 10px;
+  }
+  .rack {
+    flex-direction: column;
+  }
+}
+
+.strap small {
+  text-transform: none;
+}

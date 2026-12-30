@@ -43,6 +43,7 @@ export function degrade(c:Car,dt:number,v:number,lateral:number,braking:number,g
 export function reason(c:Car){
  const i=c.wear.findIndex(w=>w>=1)
  if(i>=0)return corners[i]+' tyre failure'
+ if(c.fuel===0)return 'Fuel exhausted'
  if(!c.failures||!c.mechanical)return ''
  if(c.engine>=1)return 'Engine failure'
  if(c.suspension>=1)return 'Suspension failure'

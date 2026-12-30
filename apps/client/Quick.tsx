@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { catalog, entry } from "../../packages/track-system/catalog.ts";
-import {
-  rules,
-  standard,
-  type Rules,
-} from "../../packages/vehicle-physics/control.ts";
+import { type Rules } from "../../packages/vehicle-physics/control.ts";
 import {
   atmosphere,
   fitForRain,
@@ -21,14 +17,19 @@ import { prefsPit } from "./Tyres";
 import "./quick.css";
 
 const tyres = ["Soft", "Medium", "Hard", "Intermediate", "Full Wet"];
-export const difficulty = [
-  "Beginner",
-  "Amateur",
-  "Professional",
-  "Expert",
-  "Legendary",
-];
-export const pace = [0, 0.3, 0.7, 0.9, 1.1];
+import {
+  defaults,
+  validate,
+  teams,
+  finishes,
+  validPaint,
+  teamOf,
+  startPosition,
+  pace,
+  difficulty,
+  type RaceConfig,
+} from "./session";
+export { difficulty, pace, startPosition, type RaceConfig };
 const positions = [
   "Pole Position",
   "Middle of Grid",
@@ -37,70 +38,6 @@ const positions = [
   "Custom Position",
 ];
 const key = "av.quick.v1";
-export type RaceConfig = Setup & {
-  bots: number;
-  hour: number;
-  grid: number;
-  custom: number;
-  compound: number;
-  skill: number;
-  assist: number;
-  limiter: boolean;
-  distance: string;
-};
-function defaults(): RaceConfig {
-  return {
-    id: "ridge",
-    laps: 5,
-    bots: 19,
-    weather: 0,
-    hour: 0,
-    grid: 0,
-    custom: 1,
-    compound: 1,
-    skill: 2,
-    auto: true,
-    rules: standard,
-    adaptive: false,
-    assist: 0,
-    limiter: false,
-    distance: "",
-  };
-}
-function validate(v: Partial<RaceConfig>): RaceConfig {
-  const d = defaults();
-  const num = (n: unknown, max: number, base = 0, min = 0) =>
-    typeof n === "number" && Number.isInteger(n) && n >= min && n <= max
-      ? n
-      : base;
-  const id = catalog.find((c) => c.id === v.id)?.id ?? d.id;
-  const bots = num(v.bots, 19, 19);
-  const distance =
-    v.distance === "gp" || v.distance === "custom" ? v.distance : "";
-  const skill = num(v.skill, 4, 2);
-  return {
-    ...d,
-    id,
-    bots,
-    skill,
-    pace: pace[skill],
-    distance,
-    laps: distance === "gp" ? grandPrix[id] : num(v.laps, 100, 5, 1),
-    weather: forecasts.includes(v.weather ?? -1) ? v.weather! : 0,
-    hour: num(v.hour, 3),
-    grid: num(v.grid, 4),
-    custom: num(v.custom, bots + 1, 1, 1),
-    compound: num(v.compound, 4, 1),
-    auto: v.auto !== false,
-    rules: rules(v.rules),
-    assist: num(v.assist, 3),
-    limiter: v.limiter === true,
-  };
-}
-export function startPosition(v: RaceConfig) {
-  if (v.grid === 3) return 1 + Math.floor(Math.random() * (v.bots + 1));
-  return [1, Math.ceil((v.bots + 1) / 2), v.bots + 1, 1, v.custom][v.grid];
-}
 function load(id: string, auto: boolean, sim: Rules) {
   let stored: Partial<RaceConfig> = {};
   try {
@@ -110,6 +47,7 @@ function load(id: string, auto: boolean, sim: Rules) {
     id,
     laps: savedLaps(),
     ...stored,
+    paint: validPaint(Number(localStorage.paint)),
     auto,
     rules: sim,
     assist: Math.round(prefs.assist * 10),
@@ -303,6 +241,15 @@ export function Quick({
           </section>
           <section>
             <h3>04　Vehicle and Transmission</h3>
+            {select("Racing Team", teams, teamOf(v.paint), (team) =>
+              patch({ paint: team + 3 * Math.floor(v.paint / 3) }),
+            )}
+            {select(
+              "AV–01 Livery",
+              [finishes[teamOf(v.paint)], finishes[teamOf(v.paint) + 3]],
+              Math.floor(v.paint / 3),
+              (i) => patch({ paint: teamOf(v.paint) + 3 * i }),
+            )}
             {select(
               "Transmission",
               ["Automatic", "Manual"],
@@ -336,6 +283,7 @@ export function Quick({
                 {toggle(title, v.rules[k], () => rule({ [k]: !v.rules[k] }))}
               </div>
             ))}
+            {toggle("Fuel consumption", v.fuel, () => patch({ fuel: !v.fuel }))}
             {toggle("Vehicle damage", !!v.rules.level, () =>
               rule({ level: v.rules.level ? 0 : 2 }),
             )}
@@ -373,6 +321,9 @@ export function Quick({
                 : v.laps + (v.laps === 1 ? " lap" : " laps")}
             </strong>
             <p>
+              {teams[teamOf(v.paint)]} · AV–01 {finishes[v.paint]}{" "}
+              {v.fuel ? "· Fuel on" : ""}
+              <br />
               {skies[v.weather]} · {hours[v.hour]} · {v.bots + 1}{" "}
               {v.bots ? "drivers" : "driver"} · {difficulty[v.skill]}
               <br />

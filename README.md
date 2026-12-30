@@ -54,3 +54,7 @@ Regenerate the original crew mesh and animation with
     blender -b --factory-startup --python-exit-code 1 -P tools/blender/operator.py
 
 The first and last frames use the retracted pose. At full extension the socket reaches 708 mm forward and 460 mm above the floor. The two lift pads add 100 mm to the 360 mm axle height. Preserve the glTF skin and Tool translation channel. Re-run tests/service.test.ts after retargeting. For a higher-fidelity replacement, use an original or licensed clothed character with redistribution rights. A starting point for custom tailoring and rigging is Julien Kaspar’s CC BY 4.0 base mesh at https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/. Credit the artist, link the license and record modifications if used. Model the uniform, safety equipment and tools, retarget and bake the arm constraints at 30 fps, and export the same clip duration and local forward axis. Check contact in the garage before integration.
+
+## 2.0 Phase 1
+
+Open Garage, drag to orbit the live AV–01, select a finish and save. Player Profile stores a local guest name and shows the current circuit best. Quick Race allows a team and livery override before Start Race. Fuel consumption is opt-in offline. See APEX_VELOCITY_2_ROADMAP.md for scope.

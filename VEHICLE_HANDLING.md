@@ -17,3 +17,6 @@ A 180 degree manoeuvre on the Ridge opening took 12.97 m lateral displacement at
 
 The same flat Ridge opening was tested with synthetic terrain themes to isolate surface behaviour. Starting at x = −11 m on fresh Medium tyres with automatic gears, speed after four seconds at full throttle was 46.27 km/h on sand, 56.44 on gravel and 79.90 on grass. All three test cars steered back onto asphalt without a reset or barrier hit. These are transient results, not top speeds. Run node --test tests/handling.test.ts to reproduce. Tests also cover split contacts and both steering directions at 6 and 48 m/s, with and without braking.
 
+## 2.0 Phase 1
+
+The new launch path preserves the rack, assist, surface and recovery code. Fuel only changes propulsion mass. Recheck tests/rack.mjs and tests/crash.mjs on a loopback build.

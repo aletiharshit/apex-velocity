@@ -1,7 +1,8 @@
+import {Home,studio} from './Home'
 import {RaceBanner} from './RaceBanner'
 import {Tower,TimingSettings,Records} from './Timing'
-import {Quick,startPosition,type RaceConfig} from './Quick'
-import {atmosphere,fitForRain,gridSlot,hours,resolveWeather,roadWeather,skies} from '../../packages/vehicle-physics/environment.ts'
+import {Quick,type RaceConfig} from './Quick'
+import {atmosphere,fitForRain,gridSlot,hours,roadWeather,skies} from '../../packages/vehicle-physics/environment.ts'
 let quick:RaceConfig|undefined,hour=0
 import {savedLaps} from "./Distance"
 import {Route} from './Circuits'
@@ -20,7 +21,9 @@ import {paints,type Snapshot} from '../../packages/networking/protocol.ts'
 import {pilot} from '../../packages/vehicle-physics/driver.ts'
 import type {Rival} from '../../packages/game-engine/grid.ts'
 let rivals:Rival[]=[],bots:Car[]=[],botPace=Number(localStorage.skill??.7),position=1,netTarget='',preference=true
-let lastInput=0,gridColor=Number(localStorage.paint)||0
+import {createSession,validPaint,teammate} from './session'
+let lastInput=0,gridColor=validPaint(Number(localStorage.paint)),gridStart=1
+const rivalPaint=(i:number)=>quick&&i===1?teammate(gridColor):i%6
 import {gearText,type Command} from '../../packages/vehicle-physics/index.ts'
 import {Controls,keyName,sample,prefs,Wheel,touch,clearTouch,wheelAxis,tiltAxis} from './Controls'
 let controls=false,hudOn=true,padDown=new Set<string>(),contacts=0,resetSerial=0
@@ -93,13 +96,14 @@ const change = (next: string) => {
 function restart() {
   contacts=resetSerial=0;watching=stats=false;watchIndex=angle=0;director=new Control();car = new Car(active);total=0;lights=laps?360:0;strategy=false
  bots=bots.map(()=>new Car(active))
- position=quick?startPosition(quick):1
+ position=quick?gridStart:1
  const {rain,cloud}=atmosphere(climate,0)
  const field=[...bots]
  field.splice(position-1,0,car)
  field.forEach((c,i)=>{
    if(quick)gridSlot(c,active,i)
    else if(i){const n=active.N-i*5,p=active.segments[n];c.x=p.x;c.z=p.z;c.index=n;c.heading=Math.atan2(p.tx,p.tz)}
+   if(quick?.fuel)c.fuel=1+active.length*laps*.00037
    configure(c,sim);c.autoLimit=prefsPit.autoLimit;roadWeather(c,rain,hour,cloud)
    c.compound=c===car&&quick?quick.compound:fitForRain(rain)
  })
@@ -217,7 +221,7 @@ function render() {
     <button onClick={()=>{stats=!stats;render()}}>View Race Statistics</button><button onClick={leave}>Main menu</button>
     {!net.online&&<button onClick={restart}>Restart Race</button>}</section></article>:
     !game&&!error?<article className="panel"><h2>APEX VELOCITY</h2>Loading garage and circuit…</article>:records?<Records back={()=>{records=false;render()}}/>:mode==="online"?<Online track={active.id} transmission={auto}/>:mode==="results"?<article className="panel"><nav>AV　 /　 SERVER RESULTS<button onClick={()=>net.exit()}>Leave room</button></nav><h2>🏁 FINISH · {laps} L</h2>{ranked.map(c=><div key={c.id} className="row">P{c.rank}　{net.lobby?.players.find(p=>p.id===c.id)?.name}　{c.finish?time(c.finish):"DNF"}</div>)}</article>:mode==="paused"&&net.online?<article className="panel"><h2>ONLINE RACE</h2><p>The race continues while this menu is open.</p><button onClick={()=>change("drive")}>Resume</button><button onClick={()=>net.exit()}>Leave room</button></article>:simulation?<article className="panel"><nav>APEX VELOCITY<button onClick={()=>{simulation=false;render()}}>Back</button></nav><button onClick={()=>{localStorage.fx=localStorage.fx==="off"?"on":"off";render()}}>Impact sparks · {localStorage.fx==="off"?"Off":"On"}</button><TimingSettings refresh={render}/><PitSettings refresh={render}/><Simulation offline value={sim} pace={botPace} adaptive={adaptive} set={save}/><p>Applies at the next race start. Online rules are set by the host.</p></article>:audioPanel?<AudioSettings back={()=>{audioPanel=false;render()}}/>:controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="quick"?<Quick id={active.id} auto={auto} sim={sim} back={()=>change("menu")} start={v=>{
- quick=v;prefs.assist=v.assist*.1;prefsPit.autoLimit=v.limiter
+ gridColor=v.paint;localStorage.paint=String(gridColor);quick=v;prefs.assist=v.assist*.1;prefsPit.autoLimit=v.limiter
  localStorage.controls=JSON.stringify(prefs);localStorage.pitOptions=JSON.stringify(prefsPit)
  void runRace(v)
  }}/>:mode==="circuits"?<Circuits setup={{rules:sim,pace:botPace,adaptive,id:active.id,laps:savedLaps(),bots:bots.length||5,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>{car.retired?"DNF · RETIRED":"🏁 P"+position+" / "+(bots.length+1)}</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>{laps} L · Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
@@ -241,7 +245,7 @@ function render() {
       <>
         {(net.frame?.phase==="countdown"||lights>0)&&<div className="lights">{[1,2,3,4,5].map(i=><i key={i} style={{background:i<=6-Math.ceil((net.frame?net.frame.lights/3:lights/360)*5)?"#ff1532":"#29292e"}}/>)}<strong>{net.frame?.lights||Math.ceil(lights/120)}</strong></div>}
         <RaceBanner signal={signal} delta={car.delta}/>
-        {hudOn&&!!laps&&<Tower track={active} laps={laps} rows={net.online?ranked.map(c=>({car:c,name:name(c.id)||"Guest",me:c.id===net.self?.id,color:net.lobby?.players.find(p=>p.id===c.id)?.color||0,finish:c.finish})):[car,...bots].map((c,i)=>({car:c,name:i?"AI "+i:"You",me:!i,color:i?i%6:gridColor,finish:c.lap>laps?c.elapsed+c.penalty:0}))}/>}
+        {hudOn&&!!laps&&<Tower track={active} laps={laps} rows={net.online?ranked.map(c=>({car:c,name:name(c.id)||"Guest",me:c.id===net.self?.id,color:net.lobby?.players.find(p=>p.id===c.id)?.color||0,finish:c.finish})):[car,...bots].map((c,i)=>({car:c,name:i?(quick&&i===1?"Team AI":"AI "+i):"You",me:!i,color:i?rivalPaint(i):gridColor,finish:c.lap>laps?c.elapsed+c.penalty:0}))}/>}
         {hudOn&&prefsPit.visible&&<Tyres c={car}/>}
         {car.served&&!car.cancelled&&car.lane>=0&&car.stops>0&&<div className="release">●　GO　 /　 PIT EXIT</div>}
         {car.retired&&<div className="lights">{car.failure} · Coasting</div>}
@@ -249,7 +253,7 @@ function render() {
         <div className="clock" hidden={!hudOn}>
         {(net.online||bots.length>0)&&<>P{position}/{net.frame?.cars.length||bots.length+1}　{net.online?net.ping+" ms · "+net.lobby?.code:"AI GRID"}<br/></>}
           {car.ghost>0?<b style={{color:"#89edff"}}>GHOST · {car.ghost.toFixed(1)} s</b>:entry(active.id)?.name}　 {climates[climate]} {quick||net.online?hours[hour]:""}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8 {laps===car.lap?" · FINAL LAP":""}
-          <strong>{time(car.time)}</strong>BEST　{time(Math.min(car.best,pb(active.id)))}<br/>{auto?"AUTO":"MAN"}　{Math.round(car.rpm)} RPM {car.limiter?" · LIMIT":""}<br/>{compounds[car.compound]} · {Math.round(100*Math.max(...car.wear))}% wear {car.penalty?" +"+car.penalty+"s":""}<br/>
+          <strong>{time(car.time)}</strong>BEST　{time(Math.min(car.best,pb(active.id)))}<br/>{auto?"AUTO":"MAN"}　{Math.round(car.rpm)} RPM {car.limiter?" · LIMIT":""}{car.fuel!=null?" · "+car.fuel.toFixed(1)+" kg":""}<br/>{compounds[car.compound]} · {Math.round(100*Math.max(...car.wear))}% wear {car.penalty?" +"+car.penalty+"s":""}<br/>
           {car.blue&&<div style={{background:"#005bbd"}}>BLUE · YIELD</div>}
           {car.retired?"RETIRED":car.level&&Math.max(car.damage,car.rear,car.suspension,...car.tyres)>.1?<div style={{color:"#ffb245"}}>Wings {Math.round(car.damage*100)} / {Math.round(car.rear*100)}% · Suspension {Math.round(car.suspension*100)}% {Math.max(...car.tyres)>.65?" · TYRE · BOX":""}</div>:null}
           {car.service>=0?(car.service>=car.duration?"HOLD · TRAFFIC":(car.clearing?"Clear lane":car.work===0?"Prepare":car.work<.36?"Lift":car.work<.72?"Loosen":car.work<1.52?"Remove":car.work<2.22?"Fit":car.work<2.85?"Torque check":car.poseTime<2.85?"Repair":"Lower")+" · "+car.service.toFixed(1)+" s"):car.lane>=0?car.queue?"QUEUE · HOLD":car.cancelled?"EXIT ↖":car.served?<b style={{color:"#53ff9a"}}>GO · EXIT</b>:car.lane>car.box+1.6?"EXIT ↖":"BOX 0"+(Math.max(0,car.slot)+1)+" · "+Math.round(car.box-car.lane)+" m · "+active.pit.limit+" km/h":prefsPit.guide&&(car.request>=0||car.remaining<250)?"PIT ↗ "+Math.round(car.remaining)+" m · "+active.pit.limit+" km/h":""}<br/>{car.splits.map(t=>t.toFixed(2)).join(" / ")}
@@ -313,7 +317,11 @@ function render() {
           </div>
         )}
       </>
-    ) : (
+    ) : menu&&!settings&&!error&&game ? <Home backend={game.backend} paint={gridColor} auto={auto} track={entry(active.id)?.name||active.id} best={time(pb(active.id))}
+      save={n=>{localStorage.paint=String(n);gridColor=n;render()}}
+      actions={{quick:()=>change("quick"),circuits:()=>change("circuits"),online:()=>change("online"),
+      trial:()=>{laps=0;bots=[];restart()},records:()=>{records=true;render()},drill:()=>{serviceTime=0;render()},
+      settings:()=>{settings=true;render()},toggle:toggleAuto}}/> : (
       <main className={menu ? "" : "pause"}>
         <header>
           <em>///</em> APEX VELOCITY <small>{game?.backend}</small>
@@ -362,50 +370,10 @@ function render() {
             </>
           ) : (
             <>
-              {menu ? (
+              <h2>{menu?'APEX VELOCITY':'PAUSED'}</h2>
+              {error ? <p role="alert">{error}</p> : (
                 <>
-                  <h1>
-                    APEX
-                    <br />
-                    <em>VELOCITY</em>
-                  </h1>
-                  <label>Beyond the Limit.</label>
-                  <p>
-                    {entry(active.id)?.name.toUpperCase()}　 /　 {(active.length / 1000).toFixed(2)} KM　 /　
-                    {climates[climate].toUpperCase()}
-                    <button className="gearPref" aria-label="Transmission" onClick={toggleAuto}>{auto?'Automatic':'Manual sequential'}</button>
-                  </p>
-                </>
-              ) : (
-                <h2>PAUSED</h2>
-              )}
-              {error ? (
-                <p role="alert">{error}</p>
-              ) : (
-                <>
-                  <button
-                    className="primary"
-                    disabled={!game}
-                    onClick={menu ? ()=>change("quick") : () => change("drive")}
-                  >
-                    {!game
-                      ? "Preparing circuit…"
-                      : menu
-                        ? "Quick Race　 ›"
-                        : "Resume　 ›"}
-                  </button>
-                  {menu&&<><button disabled={!game} onClick={()=>change("circuits")}>Circuits</button><button onClick={()=>{laps=0;bots=[];restart()}}>Start time trial</button><button disabled={!game} onClick={()=>change("online")}>Multiplayer</button><button onClick={()=>{gridColor=(gridColor+1)%paints.length;localStorage.paint=gridColor;render()}} style={{borderBottomColor:paints[gridColor]}}>Livery {gridColor+1}</button><button onClick={()=>{records=true;render()}}>Leaderboards</button></>}
-                  {menu && (
-                    <button
-                      disabled={!game}
-                      onClick={() => {
-                        serviceTime = 0;
-                        render();
-                      }}
-                    >
-                      Crew drill
-                    </button>
-                  )}
+                  <button className="primary" onClick={()=>change("drive")}>Resume　 ›</button>
                   {!menu && <button onClick={restart}>Restart</button>}
                   <button
                     disabled={!game}
@@ -442,10 +410,12 @@ function render() {
     ),
   );
 }
-async function runRace(v:Setup){
+async function runRace(input:Setup){
+ const session=createSession(input,quick),v=session.config
+ gridStart=session.position
  loading=true;render()
  await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
- bots=Array.from({length:v.bots||0},()=>new Car(active));save(v.rules,v.pace??.7,v.adaptive); laps=v.laps;auto=v.auto;climate=resolveWeather(v.weather);hour=quick?.hour??(climate===1||climate===3?climate:0);localStorage.gears=auto?"auto":"manual"
+ bots=Array.from({length:v.bots||0},()=>new Car(active));save(v.rules,v.pace??.7,v.adaptive); laps=v.laps;auto=v.auto;climate=session.weather;hour=session.hour;localStorage.gears=auto?"auto":"manual"
  if(active.id!==v.id){loading=true;render();try{await switchTrack(v.id)}catch{loading=false;error="Circuit loading failed. Reload to retry.";change("menu");return}}
  loading=false;restart()
 }
@@ -514,7 +484,7 @@ function boot(){return create(canvas,active)
           acc -= dt;
         }
         if(!net.online&&bots.length&&mode==="drive"){
-          rivals=bots.map((b,i)=>({...b,id:String(i),color:(i+1)%6})).filter(b=>!b.removed&&b.lap<=laps)
+          rivals=bots.map((b,i)=>({...b,id:String(i),color:rivalPaint(i+1)})).filter(b=>!b.removed&&b.lap<=laps)
           const progress=(b:Car)=>(b.lap-1)*active.N+b.index-(b.gate===1&&b.index>active.N*.75?active.N:0)
           position=1+bots.filter(b=>!b.retired&&progress(b)>progress(car)).length
         }
@@ -537,9 +507,9 @@ function boot(){return create(canvas,active)
       const target=list[watchIndex%list.length]
       const viewer=target?Object.assign(new Car(active),target):car
       if(target)g.grid(rivals.filter(r=>r.id!==target.id),rivals.find(r=>r.id===target.id)?.color??0)
-      else g.grid(mode==='drive'||mode==='paused'?rivals:[],net.self?.color??gridColor)
+      else g.grid(mode==='drive'||mode==='paused'?rivals:[],studio.open?studio.paint:net.self?.color??gridColor)
       soundFrame(viewer,rivals,mode,cockpit,net.frame?.control.phase??director.phase,laps,net.frame?.phase==='countdown'||lights>0,prefsPit.camera)
-      g.draw(viewer, mode === "menu"||mode==="quick"||mode==="circuits"||mode==="online", target?angle===1:cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"),prefsPit.camera,target?angle:0,prefsPit.guide,hour,net.frame?.elapsed??total);
+      g.draw(viewer, mode === "menu"||mode==="quick"||mode==="circuits"||mode==="online", target?angle===1:cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"),prefsPit.camera,target?angle:0,prefsPit.guide,hour,net.frame?.elapsed??total,studio.open?studio:undefined);
     });
   })
 }

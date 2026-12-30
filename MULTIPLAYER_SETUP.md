@@ -7,3 +7,6 @@ Run npm ci, npm run build and npm start from the root with Node 24. Default HOST
 
 Create a room, optionally set a password and invite another guest via /join/CODE. Both players load the same layout and ready up before host start. Reconnection window is 20 seconds. Rebuild and restart after protocol changes. Run node tests/online.mjs for two Chrome contexts and node tests/authority.mjs for two headless protocol clients. Install Chrome first. Set GAME_URL to the server origin.
 
+## 2.0 Phase 1
+
+Saved garage paint initializes the guest swatch. Room selection can override it. The existing authoritative protocol and SQLite schema are unchanged. The offline fuel option is excluded from room settings.

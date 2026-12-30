@@ -12,3 +12,7 @@ Angular speed projects the signed chassis speed and yaw at each wheel onto its s
 Car.step runs at 120 Hz in SI units. AI and humans share an 800 kg bicycle model, torque curve, eight ratios, final drive, shift interruptions, downforce and combined acceleration budget. Grip scales with surface, tyre state and enabled damage. Contact adds lateral velocity and yaw rate with separate exponential decay. Crossing eight ordered gates remains mandatory.
 
 The renderer follows track elevation. Dynamics remain planar. Height rejects contacts across bridges. The solver uses fixed samples and approximate chassis inertia. There is no spring-damper suspension, individual tyre force solver, fuel load evolution or calibrated crash data. See COLLISION_SYSTEM.md and DAMAGE_SYSTEM.md.
+
+## 2.0 Phase 1
+
+Optional Quick Race fuel starts at 1 kg plus 0.37 kg/km. Burn per second is 0.00035 kg plus speed in m/s times (0.00011 + 0.00025 × throttle). Remaining fuel adds to the 800 kg propulsion mass. Exhaustion triggers DNF. This estimate excludes thermal efficiency, idle burn during held service, brake load and ERS. No online fuel changes.

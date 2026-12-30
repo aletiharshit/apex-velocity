@@ -27,3 +27,7 @@ Open [the comparison viewer](references/compare.html) locally. These are gamepla
 - **8**. The original Blender operator now has a seventh bone for an animated head, plus the existing tool and arm channels. Motion follows the socket pass. The race view shows the four-person crew against the garage. Wheels still move without handlers, the safety fence separates the bay from the garage, and there is no full pit choreography. A still does not validate hand contact.
 
 No commercial screenshot, logo, model or audio was imported. Desktop and emulated-touch images are evidence of rendering only. Physical phones, sustained frame rates, every venue at night and multiplayer load are outside this review.
+
+## 2.0 Phase 1
+
+Compared baseline-home-touch.jpg with phase1-home-touch.jpg at 844 × 390. The old horizontal strip crossed the car. The new navigation stays at left. phase1-garage-touch.jpg shows the silver side view after an orbit gesture. Fine edges remain visibly aliased at this resolution.

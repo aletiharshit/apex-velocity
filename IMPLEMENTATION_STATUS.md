@@ -150,3 +150,14 @@ Next profile real phones and split the bundle, improve chase obstruction handlin
 See VISUAL_QUALITY_REPORT.md and references/compare.html for original and rendered frames, outstanding assets and scope. Updated both AV-01 budgets, helmet animation, camera, Ridge facilities, vegetation, lighting and wheel mist. Previous triangle and operator bone counts are historical. No simulation or protocol changes in this pass.
 
 Validation passed 47 Node tests, TypeScript, Vite production build, Chrome WebGPU keyboard and WebGL 2 touch emulation, plus tests/pit.mjs. The 6.75 MB main bundle remains a loading risk. Multiplayer was not retested during this graphics pass.
+
+## Apex Velocity 2.0 • Phase 1 feature branch
+
+Implemented live garage camera and paint preview, three team pairs, local guest profile, persistent Quick Race selections, shared session launch for circuit and Quick Race, stable randomized starts on restart, optional distance-based offline fuel. The existing AV–01 is the only selectable chassis. Teams are visual pairings with a named teammate. Online uses saved paint as a default and retains server rules. No migration required.
+
+Local results with in-memory backend
+- 184 Node tests passed including hairpin, sand and gravel return, simulated pinning on Ridge and Buddh, load and exhaustion. Production TypeScript and Vite build passed with chunk size warning.
+- Chrome WebGPU keyboard and WebGL 2 touch smoke passed after correcting text casing. Desktop and emulated touch passed Quick Race, garage/profile persistence and drive. Monaco P7/10 manual heavy rain at night and full wets verified on desktop. Steering tap and both directions passed.
+- Manual recovery after wall impact passed including collision audio, ghost, steering and acceleration. Optional STUCK=1 browser run timed out waiting for ghost twice. The car moved under throttle instead of remaining trapped. Automatic recovery verified in controlled simulation only. Next test needs a repeatable obstacle fixture independent of frame rate.
+- Ridge Soft service, audible bus samples at removal and installation, exit and rejoin passed. VSC full and compact banner passed. Two protocol clients finished one lap with stops at race times 86.067 and 88.025 seconds. Separate Monza browser clients agreed on ten laps, light rain and night and rejoined successfully.
+- Screenshots are local under tests/results. No physical phone, races against production, or BrowserGP driving benchmark. See PERFORMANCE_REPORT.md. No release claim for phases 2–10.

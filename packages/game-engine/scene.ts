@@ -448,7 +448,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       shadows.mapSize = [512, 512, 1024, 2048, 4096][level];
       e.resize();
     },
-    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true,hour=mode===1||mode===3?mode:0,seconds=0) {
+    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true,hour=mode===1||mode===3?mode:0,seconds=0,studio?:{zoom:number,angle:number}) {
       const opacity=!menu&&c.ghost>0?.55:1
       if(car.metadata!==opacity){car.metadata=opacity;for(const mesh of car.getChildMeshes())mesh.visibility=opacity}
 
@@ -478,10 +478,10 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       cam.fov = menu ? 0.59 : ratio < 1 ? 1.24 : 0.98;
       if (menu) {
         orbit += 0.00011 * e.getDeltaTime();
-        const dist = ratio < 1 ? 10.6 / ratio : Math.max(9.4, 19.4 / ratio),
-          a = 1.015 + 0.135 * Math.sin(orbit);
+        const dist = studio?Math.max(7,12/ratio)/studio.zoom:ratio < 1 ? 10.6 / ratio : Math.max(9.4, 19.4 / ratio),
+          a = studio?.angle ?? 1.015 + 0.135 * Math.sin(orbit);
         cam.position.set(dist * Math.sin(a), dist * 0.201, dist * Math.cos(a));
-        cam.setTarget(new V(0, ratio < 1 ? 1.65 : 0.5, ratio < 1 ? 0 : -2.85));
+        cam.setTarget(studio?new V(0,.12,0):new V(0, ratio < 1 ? 1.65 : 0.5, ratio < 1 ? 0 : -2.85));
       } else {
         const dt = Math.min(0.083, e.getDeltaTime() / 1000);
         if (!c.started || Math.abs(yaw - c.heading) > 1) yaw = c.heading;

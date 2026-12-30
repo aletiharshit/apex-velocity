@@ -39,3 +39,6 @@ Ridge Circuit (original) and the following imported layouts have drivable centre
 - Hermanos Rodr\u00edguez
 - Kyalami
 
+## 2.0 Phase 1
+
+Distance presets and GP counts now live in apps/client/session.ts and are re-exported through Distance.tsx. No geometry change. Monaco and Monza selection tested at 78 and 53 laps respectively.

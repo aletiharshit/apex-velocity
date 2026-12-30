@@ -24,3 +24,6 @@ apps/client/public/tyre-0.png through tyre-4.png are 192 × 192 transparent prod
 
 Both GLBs have matching JSON metadata in apps/client/public/models. No fabric texture maps, mesh compression or lower-detail character exports yet.
 
+## 2.0 Phase 1
+
+Garage reuses the existing AV–01 mesh and six paint values. No second chassis, team decals, new environment scans or recorded animation clips included.

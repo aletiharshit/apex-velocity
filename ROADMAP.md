@@ -39,3 +39,7 @@ Keep each milestone playable. Add tests alongside each new system.
 
 ## Graphics branch checkpoint
 See VISUAL_PLAN.md and IMPLEMENTATION_STATUS.md. The AV–01 GLB, environmental art, lighting, visual weather, garage cameras, crew torque drill and initial scaling pass are reviewable. Remaining phase 2 work includes hard-surface finishing, terrain, atmospheric and reflection work, asset compression and profiling. The garage drill does not close phase 5.
+
+## 2.0 Phase 1
+
+Follow APEX_VELOCITY_2_ROADMAP.md for the separate development branch. Next benchmark Ridge with a locked camera, identical opponents and warm cache before changing the material pipeline.

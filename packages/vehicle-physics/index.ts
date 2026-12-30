@@ -171,6 +171,7 @@ export class Car {
   speed = 0;
   wheels=Array.from({length:4},wheel)
   drivenSpin=0
+  fuel:number|null=null
   leftAngle=0;rightAngle=0;slip=0;throttle=0;braking=0
   turnRate=7;centerRate=9;speedCurve=1;steeringRatio=5;maxLock=32;ackermann=1;rack=0;turnYaw=0;longAccel=0
   steer = 0;
@@ -277,9 +278,11 @@ export class Car {
     const direction=reverse?-1:1
     this.throttle=throttle;this.braking=braking
     const demand=steering(this,input,dt)
+    // kg per metre, with a small idle flow. Disabled sessions retain original mass.
+    if(this.fuel!==null)this.fuel=Math.max(0,this.fuel-dt*(.00035+v*(.00011+.00025*throttle)))
     const thrust=this.cut||spinRPM>=15000?0:throttle*torque(this.rpm)*drive(this.gear)*.94/.36
     const coast=(1-throttle)*Math.min(4,drive(this.gear)*.126)
-    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,thrust*(1-this.engine*this.mechanical*.65)/800,braking)
+    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,thrust*(1-this.engine*this.mechanical*.65)/(800+(this.fuel??0)),braking)
     this.speed=Math.max(0,v+dt*(accel-.00085*v*v-resistance-coast))
     degrade(this,dt,v,lateral,braking,throttle,Math.abs(surface.offset),surface.apron&&surface.offset>0?surface.right:surface.width)
     if(this.checkFailure())return

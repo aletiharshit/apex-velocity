@@ -83,7 +83,7 @@ export function Config({o,set,invalid}:{invalid:(v:boolean)=>void,o:Options,set:
  </div>
 }
 export function Online({track,transmission}:{track:string,transmission:boolean}){
- const [name,setName]=useState(localStorage.driver||'Guest'),[code,setCode]=useState(invite||''),[password,pass]=useState(''),[o,set]=useState({...defaults,id:track}),[color,paint]=useState(0),[auto,gear]=useState(transmission),[chat,say]=useState(''),[copied,note]=useState(''),[rooms,show]=useState<any[]>([])
+ const [name,setName]=useState(localStorage.driver||'Guest'),[code,setCode]=useState(invite||''),[password,pass]=useState(''),[o,set]=useState({...defaults,id:track}),[color,paint]=useState(paints[Number(localStorage.paint)]?Number(localStorage.paint):0),[auto,gear]=useState(transmission),[chat,say]=useState(''),[copied,note]=useState(''),[rooms,show]=useState<any[]>([])
  const [bad,invalid]=useState(false)
  const lobby=net.lobby,self=net.self,host=lobby&&self&&lobby.host===self.id
  useEffect(()=>invalid(false),[lobby?.code,host])
