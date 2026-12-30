@@ -1,5 +1,8 @@
 import {RaceBanner} from './RaceBanner'
 import {Tower,TimingSettings,Records} from './Timing'
+import {Quick,startPosition,type RaceConfig} from './Quick'
+import {atmosphere,fitForRain,gridSlot,hours,resolveWeather,roadWeather,skies} from '../../packages/vehicle-physics/environment.ts'
+let quick:RaceConfig|undefined,hour=0
 import {savedLaps} from "./Distance"
 import {Route} from './Circuits'
 import {Tyres,PitSettings,prefsPit} from "./Tyres"
@@ -41,7 +44,7 @@ let total=0,lights=0, strategy=false
 const root = createRoot(document.querySelector("#root")!);
 let canvas = document.createElement("canvas");
 document.body.prepend(canvas);
-const climates = ["Day", "Sunset", "Heavy rain", "Night"];
+const climates = ["Day", "Sunset", "Heavy rain", "Night",...skies.slice(4)];
 const presets = ["Low", "Medium", "High", "Ultra", "Cinematic"];
 let climate = 0;
 let serviceTime = -1;
@@ -81,7 +84,7 @@ function diagnose(){
  ].join('\n')
 }
 const change = (next: string) => {
-  mode = next;if(next!=="drive")strategy=false;if(next==="menu"){rivals=[];lights=0}
+  mode = next;if(next!=="drive")strategy=false;if(next==="menu"){rivals=[];lights=0;quick=undefined;if(climate>3)climate=0;hour=climate===1||climate===3?climate:0}
   held.clear();clearTouch();ticks=0;
   settings = false;
   acc = 0;
@@ -89,9 +92,18 @@ const change = (next: string) => {
 };
 function restart() {
   contacts=resetSerial=0;watching=stats=false;watchIndex=angle=0;director=new Control();car = new Car(active);total=0;lights=laps?360:0;strategy=false
- bots=bots.map((_,i)=>{const b=new Car(active),n=active.N-(i+1)*5;const p=active.segments[n];b.x=p.x;b.z=p.z;b.index=n;b.heading=Math.atan2(p.tx,p.tz);return b})
- for(const c of [car,...bots]){configure(c,sim);c.autoLimit=prefsPit.autoLimit;c.wet=climate===2;c.compound=c.wet?4:1}
- position=1;rivals=[];
+ bots=bots.map(()=>new Car(active))
+ position=quick?startPosition(quick):1
+ const {rain,cloud}=atmosphere(climate,0)
+ const field=[...bots]
+ field.splice(position-1,0,car)
+ field.forEach((c,i)=>{
+   if(quick)gridSlot(c,active,i)
+   else if(i){const n=active.N-i*5,p=active.segments[n];c.x=p.x;c.z=p.z;c.index=n;c.heading=Math.atan2(p.tx,p.tz)}
+   configure(c,sim);c.autoLimit=prefsPit.autoLimit;roadWeather(c,rain,hour,cloud)
+   c.compound=c===car&&quick?quick.compound:fitForRain(rain)
+ })
+ rivals=[];
   localStorage.recent=JSON.stringify([active.id,...JSON.parse(localStorage.recent||'[]').filter((id:string)=>id!==active.id)].slice(0,6))
   change("drive");
 }
@@ -135,7 +147,7 @@ function action(code: string) {
   }
 }
 window.onkeydown = (e) => {
-  if(controls||audioPanel||mode==="online"||mode==="circuits"||e.ctrlKey||e.metaKey||e.altKey)return
+  if(controls||audioPanel||mode==="online"||mode==="quick"||mode==="circuits"||e.ctrlKey||e.metaKey||e.altKey)return
  const k=strategy&&e.code==="Enter"?"Enter":keyName(e.code)
  if(!k)return
  if(mode==="drive")e.preventDefault()
@@ -175,7 +187,7 @@ function render() {
   const menu = mode === "menu";
   const myResult=net.frame?.cars.find(v=>v.id===net.self?.id)
   const open=mode==="drive"&&!car.retired&&(net.online?!!net.frame?.cars.find(c=>c.id===net.self?.id)?.choosing:car.choosing)
-  const suggested=car.wet?4:laps-car.lap>4?2:0
+  const suggested=car.wet?fitForRain(car.water):laps-car.lap>4?2:0
   if(open&&!strategy){tyre=suggested;fix=car.damage>.2;held.clear();clearTouch()}
   strategy=open
   const signal=net.frame?.control??director.snapshot()
@@ -204,7 +216,11 @@ function render() {
     {!finished&&follow&&<button className="primary" onClick={()=>{watching=true;render()}}>Spectate Race</button>}
     <button onClick={()=>{stats=!stats;render()}}>View Race Statistics</button><button onClick={leave}>Main menu</button>
     {!net.online&&<button onClick={restart}>Restart Race</button>}</section></article>:
-    !game&&!error?<article className="panel"><h2>APEX VELOCITY</h2>Loading garage and circuit…</article>:records?<Records back={()=>{records=false;render()}}/>:mode==="online"?<Online track={active.id} transmission={auto}/>:mode==="results"?<article className="panel"><nav>AV　 /　 SERVER RESULTS<button onClick={()=>net.exit()}>Leave room</button></nav><h2>🏁 FINISH · {laps} L</h2>{ranked.map(c=><div key={c.id} className="row">P{c.rank}　{net.lobby?.players.find(p=>p.id===c.id)?.name}　{c.finish?time(c.finish):"DNF"}</div>)}</article>:mode==="paused"&&net.online?<article className="panel"><h2>ONLINE RACE</h2><p>The race continues while this menu is open.</p><button onClick={()=>change("drive")}>Resume</button><button onClick={()=>net.exit()}>Leave room</button></article>:simulation?<article className="panel"><nav>APEX VELOCITY<button onClick={()=>{simulation=false;render()}}>Back</button></nav><button onClick={()=>{localStorage.fx=localStorage.fx==="off"?"on":"off";render()}}>Impact sparks · {localStorage.fx==="off"?"Off":"On"}</button><TimingSettings refresh={render}/><PitSettings refresh={render}/><Simulation offline value={sim} pace={botPace} adaptive={adaptive} set={save}/><p>Applies at the next race start. Online rules are set by the host.</p></article>:audioPanel?<AudioSettings back={()=>{audioPanel=false;render()}}/>:controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="circuits"?<Circuits setup={{rules:sim,pace:botPace,adaptive,id:active.id,laps:savedLaps(),bots:bots.length||5,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>{car.retired?"DNF · RETIRED":"🏁 P"+position+" / "+(bots.length+1)}</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>{laps} L · Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
+    !game&&!error?<article className="panel"><h2>APEX VELOCITY</h2>Loading garage and circuit…</article>:records?<Records back={()=>{records=false;render()}}/>:mode==="online"?<Online track={active.id} transmission={auto}/>:mode==="results"?<article className="panel"><nav>AV　 /　 SERVER RESULTS<button onClick={()=>net.exit()}>Leave room</button></nav><h2>🏁 FINISH · {laps} L</h2>{ranked.map(c=><div key={c.id} className="row">P{c.rank}　{net.lobby?.players.find(p=>p.id===c.id)?.name}　{c.finish?time(c.finish):"DNF"}</div>)}</article>:mode==="paused"&&net.online?<article className="panel"><h2>ONLINE RACE</h2><p>The race continues while this menu is open.</p><button onClick={()=>change("drive")}>Resume</button><button onClick={()=>net.exit()}>Leave room</button></article>:simulation?<article className="panel"><nav>APEX VELOCITY<button onClick={()=>{simulation=false;render()}}>Back</button></nav><button onClick={()=>{localStorage.fx=localStorage.fx==="off"?"on":"off";render()}}>Impact sparks · {localStorage.fx==="off"?"Off":"On"}</button><TimingSettings refresh={render}/><PitSettings refresh={render}/><Simulation offline value={sim} pace={botPace} adaptive={adaptive} set={save}/><p>Applies at the next race start. Online rules are set by the host.</p></article>:audioPanel?<AudioSettings back={()=>{audioPanel=false;render()}}/>:controls?<Controls back={()=>{controls=false;render()}} auto={auto} toggle={toggleAuto} locked={false}/>:loading?<article className="panel">Loading circuit and car…</article>:mode==="quick"?<Quick id={active.id} auto={auto} sim={sim} back={()=>change("menu")} start={v=>{
+ quick=v;prefs.assist=v.assist*.1;prefsPit.autoLimit=v.limiter
+ localStorage.controls=JSON.stringify(prefs);localStorage.pitOptions=JSON.stringify(prefsPit)
+ void runRace(v)
+ }}/>:mode==="circuits"?<Circuits setup={{rules:sim,pace:botPace,adaptive,id:active.id,laps:savedLaps(),bots:bots.length||5,auto,weather:climate}} start={runRace} back={()=>change("menu")}/>:mode==="finish"?<article className="panel"><h2>{car.retired?"DNF · RETIRED":"🏁 P"+position+" / "+(bots.length+1)}</h2><strong>{entry(active.id)?.name}　 {time(total)}</strong><p>{laps} L · Best lap {time(car.best)}</p><button onClick={restart}>Restart</button><button onClick={()=>change("menu")}>Main menu</button></article>:serviceTime >= 0 ? (
       <>
         <div className="clock">
           GARAGE　 /　 WHEEL SERVICE
@@ -232,7 +248,7 @@ function render() {
         {!!myResult?.finish&&<div className="lights">FINISH　P{myResult.rank}</div>}
         <div className="clock" hidden={!hudOn}>
         {(net.online||bots.length>0)&&<>P{position}/{net.frame?.cars.length||bots.length+1}　{net.online?net.ping+" ms · "+net.lobby?.code:"AI GRID"}<br/></>}
-          {car.ghost>0?<b style={{color:"#89edff"}}>GHOST · {car.ghost.toFixed(1)} s</b>:entry(active.id)?.name}　 {climates[climate]}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8 {laps===car.lap?" · FINAL LAP":""}
+          {car.ghost>0?<b style={{color:"#89edff"}}>GHOST · {car.ghost.toFixed(1)} s</b>:entry(active.id)?.name}　 {climates[climate]} {quick||net.online?hours[hour]:""}<br/>LAP {car.lap}{laps?"/"+laps:""}　 •　 GATE {car.gate - 1}/8 {laps===car.lap?" · FINAL LAP":""}
           <strong>{time(car.time)}</strong>BEST　{time(Math.min(car.best,pb(active.id)))}<br/>{auto?"AUTO":"MAN"}　{Math.round(car.rpm)} RPM {car.limiter?" · LIMIT":""}<br/>{compounds[car.compound]} · {Math.round(100*Math.max(...car.wear))}% wear {car.penalty?" +"+car.penalty+"s":""}<br/>
           {car.blue&&<div style={{background:"#005bbd"}}>BLUE · YIELD</div>}
           {car.retired?"RETIRED":car.level&&Math.max(car.damage,car.rear,car.suspension,...car.tyres)>.1?<div style={{color:"#ffb245"}}>Wings {Math.round(car.damage*100)} / {Math.round(car.rear*100)}% · Suspension {Math.round(car.suspension*100)}% {Math.max(...car.tyres)>.65?" · TYRE · BOX":""}</div>:null}
@@ -242,7 +258,7 @@ function render() {
         {strategy&&<article className="compoundPanel" aria-label="Tyre selection">
         <header>BOX {String(car.slot+1).padStart(2,'0')}　 /　 PIT SERVICE <span>LIVE　{car.choiceTime.toFixed(1)} s</span></header>
         <h2>Choose tyres</h2>
-        <p>{compounds[car.compound]} fitted · {climates[climate]} · {car.wet?20:38}°C · {car.wet?100:0}% wet</p>
+        <p>{compounds[car.compound]} fitted · {climates[climate]} · {Math.round(car.roadTemp)}°C · {Math.round(100*Math.max(0,car.water))}% wet</p>
         <div className="condition">{car.wear.map((w,i)=><span key={i}>{['FL','FR','RL','RR'][i]} <b>{health(w)}%</b></span>)}</div>
         <section>{compounds.map((t,i)=><button key={t} aria-label={t} aria-pressed={tyre===i} onClick={()=>{tyre=i;render()}}>
         <img alt="" src={'/tyre-'+i+'.png'}/><span><b>{t}</b>{prefsPit.suggest&&i===suggested&&<em>Recommended</em>}
@@ -308,7 +324,7 @@ function render() {
               <h2>SETTINGS</h2><button onClick={()=>{audioPanel=true;render()}}>Audio settings</button>{menu&&<button onClick={()=>{simulation=true;render()}}>Race simulation</button>}<button onClick={()=>{controls=true;render()}}>Driving controls</button>
               <button
                 onClick={() => {
-                  climate = (climate + 1) % 4;
+                  climate = (climate + 1) % 4;hour=climate===1||climate===3?climate:0;
                   render();
                 }}
               >
@@ -370,7 +386,7 @@ function render() {
                   <button
                     className="primary"
                     disabled={!game}
-                    onClick={menu ? ()=>{laps=savedLaps();if(!bots.length)bots=Array.from({length:5},()=>new Car(active));restart()} : () => change("drive")}
+                    onClick={menu ? ()=>change("quick") : () => change("drive")}
                   >
                     {!game
                       ? "Preparing circuit…"
@@ -427,7 +443,9 @@ function render() {
   );
 }
 async function runRace(v:Setup){
- bots=Array.from({length:v.bots||0},()=>new Car(active));save(v.rules,v.pace??.7,v.adaptive); laps=v.laps;auto=v.auto;climate=v.weather;localStorage.gears=auto?"auto":"manual"
+ loading=true;render()
+ await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+ bots=Array.from({length:v.bots||0},()=>new Car(active));save(v.rules,v.pace??.7,v.adaptive); laps=v.laps;auto=v.auto;climate=resolveWeather(v.weather);hour=quick?.hour??(climate===1||climate===3?climate:0);localStorage.gears=auto?"auto":"manual"
  if(active.id!==v.id){loading=true;render();try{await switchTrack(v.id)}catch{loading=false;error="Circuit loading failed. Reload to retry.";change("menu");return}}
  loading=false;restart()
 }
@@ -482,6 +500,7 @@ function boot(){return create(canvas,active)
           const field=[car,...bots.filter(b=>b.lap<=laps)]
           const running=field.filter(c=>!c.retired).sort((a,b)=>((b.lap-a.lap)*active.N+b.index-a.index)-(b.gate===1&&b.index>active.N*.75?active.N:0)+(a.gate===1&&a.index>active.N*.75?active.N:0))
           running.forEach((c,i)=>{c.elapsed=total;c.raceRank=i+1+bots.filter(b=>b.lap>laps).length})
+          if(climate===7){const {rain,cloud}=atmosphere(7,total);for(const c of field)roadWeather(c,rain,hour,cloud)}
           traffic(field)
           if(laps)director.update(field,active,sim);else recover(car,active,field)
           if(director.suspended){acc-=dt;continue}
@@ -520,7 +539,7 @@ function boot(){return create(canvas,active)
       if(target)g.grid(rivals.filter(r=>r.id!==target.id),rivals.find(r=>r.id===target.id)?.color??0)
       else g.grid(mode==='drive'||mode==='paused'?rivals:[],net.self?.color??gridColor)
       soundFrame(viewer,rivals,mode,cockpit,net.frame?.control.phase??director.phase,laps,net.frame?.phase==='countdown'||lights>0,prefsPit.camera)
-      g.draw(viewer, mode === "menu"||mode==="circuits"||mode==="online", target?angle===1:cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"),prefsPit.camera,target?angle:0,prefsPit.guide);
+      g.draw(viewer, mode === "menu"||mode==="quick"||mode==="circuits"||mode==="online", target?angle===1:cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"),prefsPit.camera,target?angle:0,prefsPit.guide,hour,net.frame?.elapsed??total);
     });
   })
 }
@@ -529,7 +548,7 @@ net.onExit=()=>{watching=stats=false;rivals=[];bots=[];auto=localStorage.gears!=
 let switching=Promise.resolve()
 net.onConfig=async lobby=>{
  const v=lobby.config
- laps=v.laps;climate=v.weather;auto=net.self?.auto??auto
+ laps=v.laps;climate=v.weather;hour=v.hour??0;auto=net.self?.auto??auto
  if(netTarget!==v.id){
   netTarget=v.id;net.loaded=''
   switching=switching.catch(()=>{}).then(async()=>{

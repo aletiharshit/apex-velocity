@@ -10,12 +10,15 @@ export function pressure(c:Car,i:number){
 export function tyreGrip(c:Car){
  const heat=c.temp.reduce((a,b)=>a+b)/4
  const worst=Math.max(...c.wear)
- return (c.wet?[.61,.6,.57,.85,.95]:[1.045,1,.96,.86,.76])[c.compound]*
+ const dry=[1.045,1,.96,.86,.76][c.compound],wet=[.61,.6,.57,.85,.95][c.compound]
+ const water=c.water<0?Number(c.wet):c.water
+ const inter=c.compound===3?.45*water*(1-water):0
+ return (dry+(wet-dry)*water+inter)*
  (1-.18*worst-.29*worst**3)*(1-Math.min(.19,Math.max(0,Math.abs(heat-optimum[c.compound])-10)*.0035))
 }
 export function degrade(c:Car,dt:number,v:number,lateral:number,braking:number,gas:number,offset:number,width:number){
  const compound=c.compound,km=v*dt/1000
- const wet=c.wet?1:0,road=wet?20:38
+ const wet=c.wet?1:0,road=c.water<0?(wet?20:38):c.roadTemp
  
  const load=1+.000045*v*v
  const slip=Math.abs(lateral)/22

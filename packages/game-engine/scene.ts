@@ -3,6 +3,7 @@ import {apron} from './apron.ts'
 import {approach} from '../vehicle-physics/index.ts'
 import {grid} from './grid.ts'
 import { service } from "./service.ts";
+import {atmosphere} from "../vehicle-physics/environment.ts";
 import { conditions } from "./weather.ts";
 import { lighting } from "./light.ts";
 import { venue } from "./venue.ts";
@@ -447,17 +448,19 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       shadows.mapSize = [512, 512, 1024, 2048, 4096][level];
       e.resize();
     },
-    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true) {
+    draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true,hour=mode===1||mode===3?mode:0,seconds=0) {
       const opacity=!menu&&c.ghost>0?.55:1
       if(car.metadata!==opacity){car.metadata=opacity;for(const mesh of car.getChildMeshes())mesh.visibility=opacity}
 
       guide.setEnabled(guidance&&!menu)
-      setLighting(menu, mode);
-      const watt=mode===3?6:mode===2?1.7:.58
+      const {rain,cloud}=atmosphere(menu?0:mode,seconds)
+      mode=hour
+      setLighting(menu, mode,cloud);
+      const watt=mode===3?6:cloud>.8?1.7:.58
       light.emissiveColor.set(watt,watt*.97,watt*.92)
       track.setEnabled(!menu);
       stage.setEnabled(menu);
-      s.clearColor = menu || mode === 3 ? night : mode===2 ? storm : sky;
+      s.clearColor = menu || mode === 3 ? night : cloud>.8 ? storm : sky;
       s.fogMode = menu ? 0 : Scene.FOGMODE_EXP2;
       const surface=project(c.x,c.z,c.index)
       const base=menu?0:surface.y+(c.lane>=0?.01:0)
@@ -467,7 +470,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       sun.position
         .copyFrom(car.position)
         .subtractInPlace(sun.direction.scale(20));
-      weather(menu ? 0 : mode, c.speed);
+      weather(menu ? 0 : mode, c.speed,rain,cloud);
       const servicing=!menu&&c.service>=0
       const cinematic=servicing&&serviceCam
       updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu);

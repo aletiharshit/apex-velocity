@@ -84,8 +84,8 @@ export function conditions(
     return {side,spray}
   })
   let last = -1;
-  return (mode: number, speed: number) => {
-    const rain = mode === 2,
+  return (mode: number, speed: number,water=0,cloud=0) => {
+    const rain = water>.01,
       night = mode === 3,
       dusk = mode === 1;
     const forward = car.forward;
@@ -97,7 +97,7 @@ export function conditions(
         // Fade before the wake reaches the chase camera.
         spray.maxLifeTime=Math.min(.35,3/Math.max(1,speed))
         spray.minLifeTime=spray.maxLifeTime*.56
-        spray.emitRate=Math.min(mobile?95:290,Math.max(0,speed-3)*8)
+        spray.emitRate=Math.min(mobile?95:290,Math.max(0,speed-3)*8)*water
       }
       (drops.emitter as Vector3)
         .copyFrom(car.position)
@@ -106,25 +106,29 @@ export function conditions(
     }
     if (night)
       lamp.position.copyFrom(car.position).addInPlace(forward.scale(6)).y = 8;
-    if (last === mode) return;
-    last = mode;
+    const state=mode*100000+Math.round(cloud*100)*1000+Math.round(water*100)
+    if(last===state)return
+    drops.emitRate=count*2.4*water
+    if(last<0||rain!==drops.isStarted()){
     for(const {spray} of wakes)if(rain)spray.start();else spray.stop()
     if (rain) drops.start();
     else drops.stop();
+    }
+    last=state;
     lamp.setEnabled(night);
     lamp.intensity = 285;
-    sun.intensity = night ? 1.48 : dusk ? 2.65 : rain ? 0.95 : 2.35;
+    sun.intensity = (night ? 1.48 : dusk ? 2.65 : mode===2?1.94:2.35)*(1-.59*cloud);
     sun.diffuse = night
       ? new Color3(0.76, 0.82, 0.96)
       : dusk
         ? new Color3(1, 0.47, 0.21)
         : Color3.White();
     sun.direction.copyFromFloats(
-      dusk ? -0.86 : 0.5,
-      dusk ? -0.29 : -1,
+      dusk ? -0.86 : mode===2?.85:.5,
+      dusk ? -0.29 : mode===2?-.47:-1,
       dusk ? -0.4 : 0.42,
     );
-    s.fogDensity = rain ? 0.011 : night ? 0.006 : dusk ? 0.0038 : 0.0026;
+    s.fogDensity = (night?.006:dusk?.0038:.0026)+.0024*cloud+.006*water;
     s.fogColor = night
       ? new Color3(0.13, 0.16, 0.22)
       : dusk
@@ -132,14 +136,14 @@ export function conditions(
         : rain
           ? new Color3(0.48, 0.54, 0.61)
           : new Color3(0.76, 0.84, 0.91);
-    road.roughness = rain ? 0.31 : 0.86;
+    road.roughness = 0.86-.55*water;
     road.albedoColor = Color3.FromHexString(
       rain ? "#969ca3" : "#aeafb3",
     ).toLinearSpace();
     road.metallic = 0
     road.clearCoat.bumpTexture=rain?road.bumpTexture:null
     road.clearCoat.isEnabled = true;
-    road.clearCoat.intensity = rain ? 0.78 : 0;
+    road.clearCoat.intensity = 0.78*water;
     road.clearCoat.roughness = 0.18;
   };
 }

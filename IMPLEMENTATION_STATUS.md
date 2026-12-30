@@ -1,6 +1,16 @@
+## Pre-race configuration · feature branch
+
+Quick Race now waits for Start Race. The setup form restores the saved distance, layout, grid, forecast, time, starting compound and skill. Gearbox, rules, steering assist and automatic limiter use shared driver preferences. The player can override tyre advice. The race uses the selected AI skill and distance, with wet-weather strategy and existing tyre wear physics. Updated the tower to handle projection across the start seam.
+
+The av-race-10 server resolves random weather once, broadcasts time and weather, and uses elapsed simulation time for dynamic rain. Leaderboard groups include time of day. Shared rules remain host-only and lock at countdown. The legacy Circuits path and optional time trial remain available.
+
+Local Node 24 build and TypeScript passed, with the existing Vite large chunk warning. 181 tests passed. Grid geometry checks covered all catalog entries with 20 slots. Dry Ridge AI laps measured 46.708 s Beginner and 35.833 s Legendary. Chrome exercised Back, default 20-car launch, P7/10 at Monaco in heavy rain at night, 10 laps, manual gears and Full Wet tyres, reload persistence, and touch-emulated solo start after restoring defaults. Two Monza clients synced Light Rain at Night, Intermediate tyres and 10 laps across reconnect. The independent authoritative race completed in 86.108 and 87.975 s. Soft pit service and VSC banner checks passed.
+
+Limitations include stylized deterministic weather without radar or standing water, illustrative track-limit rules and emulated mobile coverage. No independent fuel, traction control, ABS or general racing-line controls exist. Only supported assists are offered. No production deployment was requested for this branch.
+
 ## Race distance configuration
 
-Circuits → choose a track → Number of Laps. Quick Race uses the last started solo distance (initially five). The old small setup selector omitted several distances, Quick Race skipped it, and online validation capped laps at 50. Multiplayer hosts now set 1–100 laps before the countdown. Changes reset readiness. Race distance informs late-stint AI tyre planning without scaling wear. No fuel simulation exists. Full Grand Prix uses scheduled counts by layout, with a fictional 100-lap Ridge event.
+Circuits → choose a track → Number of Laps. The earlier Quick Race shortcut used the last started solo distance. The old small setup selector omitted several distances, Quick Race skipped it, and online validation capped laps at 50. Multiplayer hosts now set 1–100 laps before the countdown. Changes reset readiness. Race distance informs late-stint AI tyre planning without scaling wear. No fuel simulation exists. Full Grand Prix uses scheduled counts by layout, with a fictional 100-lap Ridge event.
 
 Local production build and TypeScript passed. 177 automated tests passed including a 10-lap Ridge AI run. Chrome tests covered 3, 10, custom 100, Spa 44, and emulated mobile Monaco 78, invalid custom input, saved distance, keyboard, touch and Soft pit service. Two clients synced 53 → 100 → 10 and reconnected at 10. Server tests completed 3 laps in 228.450 and 230.217 seconds and 1 lap in 86.092 and 88.100 seconds. Non-host changes, invalid 101 and post-start edits were rejected. No physical phone, full-length GP or public rollout tested for this change.
 

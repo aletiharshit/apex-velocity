@@ -14,6 +14,7 @@ export const standard = {
   vsc: true,
   red: true,
   penalties: true,
+  trackLimits:false,
   aggression: 0.65,
 };
 export type Rules = typeof standard;
@@ -40,6 +41,7 @@ export function rules(value: Partial<Rules> = {}) {
 export function configure(c: Car, r: Rules) {
   c.recoveryMode=r.recoveryMode;
   c.degradation=r.degradation;
+  c.penalties=r.penalties;c.trackLimits=r.trackLimits;
   c.walls = r.walls;
   c.level = r.level;
   c.failures = r.failures;
@@ -260,7 +262,7 @@ export class Control {
       }
       const prior = this.order.indexOf(c);
       // A recovering car must yield to any active car ahead, even under green.
-      if(c.ghost>0&&prior>0&&i>=0&&this.order.slice(0,prior).some(a=>ranked.indexOf(a)>i&&a.speed>1&&a.speed<c.speed))
+      if(r.penalties&&c.ghost>0&&prior>0&&i>=0&&this.order.slice(0,prior).some(a=>ranked.indexOf(a)>i&&a.speed>1&&a.speed<c.speed))
         c.penalty+=5;
       if (
         r.penalties &&

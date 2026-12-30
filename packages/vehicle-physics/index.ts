@@ -123,7 +123,7 @@ export class Car {
  slot=-1
  get box(){return this.#track.pit.boxes[Math.max(0,this.slot)]}
  queue=false
- wet=false; compound=1; wear=[0,0,0,0]; temp=[80,80,80,80];damage=0
+ roadTemp=38;water=-1;penalties=true;trackLimits=false;excursion=0;wet=false; compound=1; wear=[0,0,0,0]; temp=[80,80,80,80];damage=0
  request=-1; repair=false; stops=0; lane=-1; service=-1; penalty=0; blocked=false; speeding=false
  get work(){return this.service<0?-1:Math.max(0,this.service-approach)}
  get clearing(){return this.service>=workEnd(this.repair,this.unplanned)}
@@ -233,7 +233,7 @@ export class Car {
       this.lane=-1;this.manualLane=false;this.served=false;this.unplanned=false;this.speeding=false
       if(this.autoLimit)this.limiter=false
      }else{
-      if(pit.divided(along)&&v>pit.limit/3.6+.28&&!this.speeding){this.penalty+=5;this.speeding=true}
+      if(pit.divided(along)&&v>pit.limit/3.6+.28&&!this.speeding){if(this.penalties)this.penalty+=5;this.speeding=true}
       if(this.capture())return
      }
     }
@@ -260,7 +260,7 @@ export class Car {
         const target=this.queue?0:Math.min(15,pit.limit/3.6-1,stopping?Math.sqrt(13*Math.max(0,gap-.25)):Infinity)
         if(v>=target)gas=0
         if(v>target+.05)brake=Math.max(Number(brake),Math.min(1,.36+(v-target)*.22))
-        if(pit.divided(along)&&v>pit.limit/3.6+.28&&!this.speeding){this.penalty+=5;this.speeding=true}
+        if(pit.divided(along)&&v>pit.limit/3.6+.28&&!this.speeding){if(this.penalties)this.penalty+=5;this.speeding=true}
       }
     }
     const throttle=this.limiter&&v>=pit.limit/3.6?0:Number(gas)
@@ -315,6 +315,9 @@ export class Car {
       this.slide=0
       this.heading=tangent-side*Math.min(.22,.025+normal*(hard?.008:.004))
     }
+    if(this.trackLimits&&this.penalties&&this.lane<0&&!s.divider&&Math.abs(s.offset)>s.width+1&&this.speed>5){
+      if(this.excursion>=0&&(this.excursion+=dt)>1){this.penalty+=5;this.excursion=-1}
+    }else this.excursion=0
     this.progress(s.index);
   }
   progress(next: number) {

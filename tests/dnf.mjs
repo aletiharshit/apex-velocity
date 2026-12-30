@@ -10,6 +10,8 @@ try{
  await p.goto((process.env.GAME_URL||'http://127.0.0.1:2572')+'/?webgl')
  await click('Settings');await click('Race simulation');await click('Professional simulation')
  await click('Back');await click('Back');await click(/Quick Race/i)
+ await p.getByLabel('Number of Opponents').selectOption('5')
+ await p.getByRole('button',{name:'Start Race',exact:true}).click()
  await p.keyboard.down('w')
  await p.locator('.tyregrid').waitFor()
  assert.equal(await p.locator('.tyregrid b').count(),4)

@@ -11,6 +11,7 @@ import {Control,rules,configure} from '../../packages/vehicle-physics/control.ts
 import {pilot} from '../../packages/vehicle-physics/driver.ts'
 import {entry} from '../../packages/track-system/catalog.ts'
 import {ridge,circuit} from '../../packages/track-system/index.ts'
+import {atmosphere,resolveWeather,roadWeather,fitForRain} from '../../packages/vehicle-physics/environment.ts'
 import {defaults,version,paints} from '../../packages/networking/protocol.ts'
 
 import {records,validate} from './records.mjs'
@@ -29,7 +30,7 @@ function options(o={}){
  if(!o||typeof o!=='object')o={}
  const capacity=int(o.capacity,2,20,defaults.capacity)
  return {title:text(o.title,36)||defaults.title,public:o.public===true,capacity,
- id:entry(o.id)?.id||'ridge',weather:int(o.weather,0,3,0),laps:int(o.laps,1,100,defaults.laps),
+ id:entry(o.id)?.id||'ridge',weather:int(o.weather,0,8,0),hour:int(o.hour,0,3,o.weather===3?3:o.weather===1?1:0),laps:int(o.laps,1,100,defaults.laps),
  bots:int(o.bots,0,capacity-2,0),rules:rules(o.rules),pace:Number.isFinite(o.pace)?Math.min(1.1,Math.max(0,o.pace)):.7,
  lock:['Automatic','Manual'].includes(o.lock)?o.lock:'Free'}
 }
@@ -139,9 +140,11 @@ class Race extends Room{
  const id='AI-'+i
  this.players.set(id,{info:driver(id,{name:'AI '+(i+1),color:(i+2)%6},'Automatic',true),finish:0})
  }
+ this.config.weather=resolveWeather(this.config.weather)
+ const {rain,cloud}=atmosphere(this.config.weather,0)
  let i=0
  for(const v of this.players.values()){
- v.car=new Car(this.track);configure(v.car,this.config.rules);v.car.wet=this.config.weather===2;v.car.compound=v.car.wet?4:1
+ v.car=new Car(this.track);configure(v.car,this.config.rules);roadWeather(v.car,rain,this.config.hour,cloud);v.car.compound=fitForRain(rain)
  const n=(this.track.N-i*4)%this.track.N
  const a=this.track.segments[n],d=i%2?2:-2
  Object.assign(v.car,{x:a.x+d*a.tz,z:a.z-d*a.tx,index:n,heading:Math.atan2(a.tx,a.tz)})
@@ -161,6 +164,7 @@ class Race extends Room{
  const progress=c=>(c.lap-1)*this.track.N+c.index-(c.gate===1&&c.index>this.track.N*.75?this.track.N:0)
  const finished=[...this.players.values()].filter(p=>p.finish).length
  field.filter(c=>!c.retired).sort((a,b)=>progress(b)-progress(a)).forEach((c,i)=>{c.raceRank=i+1+finished;c.elapsed=this.elapsed})
+ if(this.config.weather===7){const {rain,cloud}=atmosphere(7,this.elapsed);for(const c of field)roadWeather(c,rain,this.config.hour,cloud)}
  traffic(field)
  this.control.update(field,this.track,this.config.rules)
  if(this.control.suspended){if(this.tick%6===0)this.snapshot();return}

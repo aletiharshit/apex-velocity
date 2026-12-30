@@ -65,9 +65,10 @@ export function pilot(
     (Math.max(...c.wear) > (c.lap===raceLaps ? 0.88 : 0.58) ||
       c.damage > 0.4 ||
       Math.max(...c.tyres) > 0.65 ||
-      (c.wet && c.compound < 3))
+      (c.wet && c.compound < 3 && (c.water<0||c.water>.22)) ||
+      (c.water>=0 && c.tyreMetres>1000 && ((c.water<.06&&c.compound>=3)||(c.water>.8&&c.compound===3))))
   )
-    c.plan(c.wet ? 4 : raceLaps-c.lap<=3 ? 0 : 2, c.damage > 0.4);
+    c.plan(c.wet && (c.water<0||c.water>.12) ? (c.water<0||c.water>.68?4:3) : raceLaps-c.lap<=3 ? 0 : 2, c.damage > 0.4);
   c.assist=true
   if (c.lane >= 0) {
     c.step(0, true, false);

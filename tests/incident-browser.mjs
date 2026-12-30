@@ -18,6 +18,8 @@ try {
   await click("Back");
   await click("Back");
   await click(/Quick Race/i);
+ await p.getByLabel('Number of Opponents').selectOption('5')
+ await p.getByRole('button',{name:'Start Race',exact:true}).click()
   await p.keyboard.down("w");
   await p
     .locator(".raceFlag")

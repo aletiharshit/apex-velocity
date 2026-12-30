@@ -1,0 +1,144 @@
+.panel.quick {
+  background: #090b10f7;
+  color: #fff;
+  animation: quickIn 0.2s ease-out;
+}
+@keyframes quickIn {
+  from {
+    opacity: 0.6;
+    transform: translateY(6px);
+  }
+}
+.panel.quick h2 {
+  text-transform: uppercase;
+  font-size: clamp(24px, 4vw, 54px);
+}
+.quickLayout {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 3vw;
+  align-items: start;
+}
+.quickLayout aside {
+  position: sticky;
+  top: 0;
+  background: #141822;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.quickLayout aside div {
+  padding: 16px 20px 0;
+  border-top: 3px solid #ed1838;
+}
+.quickLayout img {
+  width: 100%;
+  display: block;
+  max-height: 38vh;
+  object-fit: cover;
+}
+.quickLayout svg {
+  width: 100%;
+  height: 26vh;
+  padding: 10px;
+  box-sizing: border-box;
+}
+.quickForm,
+.quickLayout aside,
+.quickForm section > * {
+  min-width: 0;
+}
+.panel.quick section,
+.panel.quick footer {
+  display: grid;
+  position: static;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 14px;
+  background: #151923;
+  border-radius: 9px;
+}
+.quickForm h3,
+.quickForm .wide {
+  grid-column: 1/-1;
+  margin: 0;
+  line-height: 1.5;
+}
+.quickForm h3 {
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.quickForm select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.panel.quick .distance {
+  margin: 0;
+}
+.quickForm button {
+  width: 100%;
+  white-space: normal;
+}
+.quickForm button[aria-pressed] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 14px 10px;
+}
+.quickForm [aria-pressed="true"] b {
+  color: #55efd0;
+}
+.panel.quick footer {
+  display: block;
+  border-top: 2px solid #fe2341;
+  line-height: 1.7;
+}
+.panel.quick footer button {
+  font-size: 16px;
+  padding: 16px;
+}
+@media (max-width: 900px) {
+  .quickLayout {
+    display: block;
+  }
+  .quickLayout aside {
+    position: static;
+    margin-bottom: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .quickLayout aside div {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .quickLayout img,
+  .quickLayout svg {
+    height: 150px;
+    max-height: none;
+  }
+}
+@media (max-width: 540px) {
+  .panel.quick {
+    padding: 16px;
+  }
+  .panel.quick nav {
+    letter-spacing: 1px;
+  }
+  .panel.quick section {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+  .quickLayout img,
+  .quickLayout svg {
+    height: 100px;
+  }
+  .quickForm select {
+    font-size: 16px;
+  }
+}

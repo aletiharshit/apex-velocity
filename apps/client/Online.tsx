@@ -4,7 +4,10 @@ import {Client,type Room} from 'colyseus.js'
 import {Simulation} from "./Simulation"
 import {defaults,paints,version,type Lobby,type Options,type Snapshot,type State} from '../../packages/networking/protocol.ts'
 import {entry,catalog} from '../../packages/track-system/catalog.ts'
-import {conditions,MapLine} from './Circuits'
+import {Environment,difficulty,pace} from './Quick'
+import {hours,skies} from '../../packages/vehicle-physics/environment.ts'
+import type {Rules} from '../../packages/vehicle-physics/control.ts'
+import {MapLine} from './Circuits'
 const invite=location.pathname.match(/^\/join\/([A-Za-z0-9]+)$/)?.[1].toUpperCase()
 export const invited=!!invite||!!sessionStorage.reconnect
 import {apiOrigin as origin,socketOrigin} from './endpoint'
@@ -56,12 +59,22 @@ export const net={
  history.replaceState(null,'','/');this.onExit()
  }
 }
+function sharedRules(r:Rules){
+ const flags:[string,boolean][]=[
+ ['Cars',r.contacts],['Walls',r.walls],['Mechanical failures',r.failures],['Tyre wear',r.degradation],
+ ['VSC',r.vsc],['Red flags',r.red],['Penalties',r.penalties],['Track limits',r.trackLimits&&r.penalties]]
+ return <>
+ <p>Damage · {['Off','Visual only','Reduced','Simulation'][r.level]}　 /　 Safety Car · {['Off','Reduced','Standard','Increased'][r.sc]}</p>
+ <p>Recovery · {['Automatic','Manual','Strict'][r.recoveryMode]}　 /　 Aggression · {Math.round(100*r.aggression)}%</p>
+ <p>{flags.map(([label,on])=>label+' '+(on?'on':'off')).join(' · ')}</p>
+ </>
+}
 export function Config({o,set,invalid}:{invalid:(v:boolean)=>void,o:Options,set:(next:Options)=>void}){
  const [distance,setDistance]=useState('')
- const list=(key:keyof Options,values:(string|number)[])=> <select aria-label={key} value={String(o[key])} onChange={e=>set({...o,[key]:values[e.target.selectedIndex]})}>{values.map(v=><option key={v}>{v}</option>)}</select>
+ const list=(key:keyof Options,values:(string|number)[])=> <select aria-label={key} value={String(o[key])} onChange={e=>set({...o,[key]:values[e.target.selectedIndex],...(key==="capacity"?{bots:Math.min(o.bots,+e.target.value-2)}:{})})}>{values.map(v=><option key={v}>{v}</option>)}</select>
  return <div className="grid config">
  <label>Circuit<select aria-label="Circuit" value={o.id} onChange={e=>set({...o,id:e.target.value,laps:distance==="gp"?grandPrix[e.target.value]:o.laps})}>{catalog.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
- <label>Conditions<select aria-label="Conditions" value={o.weather} onChange={e=>set({...o,weather:+e.target.value})}>{conditions.map((w,i)=><option key={i} value={i}>{w}</option>)}</select></label>
+ <Environment weather={o.weather} hour={o.hour} set={(weather,hour)=>set({...o,weather,hour})}/>
  <Distance id={o.id} laps={o.laps} change={laps=>set({...o,laps})} mode={{value:distance,set:setDistance}} invalid={invalid}/>
  <label>Grid size{list('capacity',Array.from({length:19},(_,i)=>i+2))}</label>
  <label>AI drivers{list('bots',Array.from({length:o.capacity-1},(_,i)=>i))}</label>
@@ -125,7 +138,9 @@ export function Online({track,transmission}:{track:string,transmission:boolean})
  <p>LOBBY CHAT</p>{lobby.messages.map((m,i)=><p key={i}>{m}</p>)}
  <form onSubmit={e=>{e.preventDefault();net.send('chat',chat);say('')}}><input aria-label="Message" maxLength={140} value={chat} onChange={e=>say(e.target.value)}/><button>Send</button></form></div>
  <div><MapLine c={entry(lobby.config.id)!}/><strong>{entry(lobby.config.id)?.name}</strong>
- <b data-testid="room-distance">{lobby.config.laps} {lobby.config.laps===1?"LAP":"LAPS"}</b>　 /　 {conditions[lobby.config.weather]}　 /　 {lobby.config.lock}
+ <b data-testid="room-distance">{lobby.config.laps} {lobby.config.laps===1?"LAP":"LAPS"}</b>　 /　 <span data-testid="forecast">{skies[lobby.config.weather]} · {hours[lobby.config.hour]}</span>　 /　 {lobby.config.lock}
+ <p>{lobby.config.bots} AI · {difficulty[pace.indexOf(lobby.config.pace)]??"Custom"} · Skill {Math.round(lobby.config.pace*100)} · {lobby.config.capacity} seats</p>
+ {sharedRules(lobby.config.rules)}
  {host&&<Config invalid={invalid} o={lobby.config} set={next=>net.send('settings',next)}/>}</div></div></>}
  </article>
 }

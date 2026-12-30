@@ -10,7 +10,7 @@ export const grandPrix:Record<string,number>={
  'us-2012':56,'us-2023':50,'us-2022':57,'ca-1978':70,'br-1940':71,
  'au-1953':58,'mx-1962':71,'za-1961':72
 }
-const presets=[3,5,10,15,20,25,50]
+const presets=[1,3,5,10,15,20,25,50]
 export function savedLaps(){
  const n=Number(localStorage.raceLaps)
  return Number.isInteger(n)&&n>=1&&n<=100?n:5
@@ -25,7 +25,7 @@ export function Distance({id,laps,change,invalid,mode}:{id:string,laps:number,ch
    mode.set(v);invalid(false);edit(String(laps))
    if(v!=='custom')change(v==='gp'?grandPrix[id]:Number(v))
  }}>
- {presets.map(n=><option key={n} value={n}>{n} Laps</option>)}
+ {presets.map(n=><option key={n} value={n}>{n} {n===1?"Lap":"Laps"}</option>)}
  <option value="gp">Full Grand Prix — {grandPrix[id]} laps{id==='ridge'?' (fictional)':''}</option>
  <option value="custom">Custom</option>
  </select></label>

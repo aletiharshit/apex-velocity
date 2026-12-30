@@ -63,14 +63,14 @@ export function lighting(s: Scene, car: TransformNode) {
   let active = "";
   const skies = new Map<number, HDRCubeTexture>();
   let evening: HDRCubeTexture | undefined;
-  return (menu: boolean, mode: number) => {
-    const next = menu ? "studio" : String(mode);
+  return (menu: boolean, mode: number,cloud=0) => {
+    const next = menu ? "studio" : mode+"-"+Math.round(cloud*64);
     if (next === active) return;
     active = next;
     sky.setEnabled(!menu && mode !== 3);
     const env = mode === 1 && !menu ? (evening ??= load("venice_sunset")) : day;
     s.environmentTexture = menu ? studio : env;
-    s.environmentIntensity = menu ? 0.68 : [0.51, 0.65, 0.48, 0.29][mode];
+    s.environmentIntensity = menu ? 0.68 : [0.51, 0.65, 0.48, 0.29][mode]*(1-.23*cloud);
     post.exposure = menu ? 1.23 : [1.06, 1.11, 1.04, 1.16][mode];
     const key = env === day ? 0 : 1;
     if (!skies.has(key)) {
@@ -78,9 +78,9 @@ export function lighting(s: Scene, car: TransformNode) {
       backdrop.coordinatesMode = Texture.SKYBOX_MODE;
       skies.set(key, backdrop);
     }
-    skyMat.emissiveColor=mode===2&&!menu?new Color3(.32,.36,.43):Color3.Black()
+    skyMat.emissiveColor=!menu?new Color3(.32,.36,.43).scale(cloud):Color3.Black()
     skyMat.reflectionTexture = skies.get(key)!;
     skyMat.reflectionTexture.level =
-      !menu && mode === 2 ? 0.16 : mode === 1 ? 0.71 : 1;
+      menu?1:(1-.84*cloud)*(mode===1?.71:mode===2?.83:1);
   };
 }

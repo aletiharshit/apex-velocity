@@ -49,6 +49,8 @@ try{
  await p.getByText(/Local personal bests/).waitFor()
  await p.getByRole('button',{name:'Back',exact:true}).click()
  await p.getByText(/Quick Race/i).click()
+ await p.getByLabel('Number of Opponents').selectOption('5')
+ await p.getByRole('button',{name:'Start Race',exact:true}).click()
  await p.locator('.tower').waitFor()
  if(compound==='Hard')await p.keyboard.press('c')
  if(!mobile)assert.equal(await p.locator('.tower div').count(),6)

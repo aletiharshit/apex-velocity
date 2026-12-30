@@ -28,7 +28,7 @@ export function records(file){
   save(p,config){
     const c=p.car
     if(p.info.bot||p.invalid||c.retired||c.penalty||!Number.isFinite(c.lastLap)||c.lastLap<entry(config.id).metres/110)return
-    const group=JSON.stringify([config.id,entry(config.id).version,config.weather,p.info.auto,version,config.rules,config.bots,config.pace,config.laps])
+    const group=JSON.stringify([config.id,entry(config.id).version,config.weather,p.info.auto,version,config.rules,config.bots,config.pace,config.laps,config.hour])
     insert.run(p.info.name,group,c.lastLap,Date.now())
   },
   read(group,days=0){

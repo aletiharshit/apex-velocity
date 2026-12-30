@@ -1,4 +1,4 @@
-# Four-contact handling, protocol av-race-9
+# Four-contact handling, protocol av-race-10
 
 The previous loose-surface force budget started at 0.48 × g before tyre condition. At full throttle it lost up to 4 + 0.14v m/s² to the ground in addition to aerodynamic drag. Coasting resistance applied at partial throttle could consume the remainder. The former Ridge left runoff test reached only 12.90 km/h after ten seconds at full input, 5.47 at half. There was no global 3 km/h cap. Gear choice, condition and speed constraints from flags or the limiter still matter.
 

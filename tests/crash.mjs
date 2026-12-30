@@ -35,6 +35,8 @@ try{
  },auto)
  await p.goto(process.env.GAME_URL)
  await p.getByText(/Quick Race/i).click()
+ await p.getByLabel('Number of Opponents').selectOption('5')
+ await p.getByRole('button',{name:'Start Race',exact:true}).click()
  await p.locator('.tower').waitFor()
  await p.keyboard.down('w')
  await p.waitForFunction(()=>parseFloat(document.querySelector('.speed b').textContent)>70)

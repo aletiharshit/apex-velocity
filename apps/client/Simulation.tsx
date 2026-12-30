@@ -118,7 +118,8 @@ export function Simulation({
             ["failures", "Mechanical failures"],
             ["vsc", "VSC"],
             ["red", "Red flags"],
-            ["penalties", "Passing penalties"],
+            ["penalties", "Race penalties"],
+            ["trackLimits","Track limits (penalties required)"],
           ] as const
         ).map(([k, title]) => (
           <button key={k} onClick={() => change({ [k]: !value[k] })}>

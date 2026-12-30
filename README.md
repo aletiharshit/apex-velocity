@@ -3,7 +3,15 @@
 See [DEPLOYMENT.md](DEPLOYMENT.md) for Vercel, Railway and SQLite. Use Node 24. Online validated lap records are server-side. Personal bests stay on this browser.
 
 # Apex Velocity · Race build
-Use Node 24. Run `npm ci`, `npm run build`, then `npm start`. Visit http://127.0.0.1:2567. Quick Race defaults to three laps and five AI drivers. Circuits configures single player. Start time trial is optional. Records are local. See [controls](CONTROLS.md), [catalog](CIRCUIT_CATALOG.md), [rooms](MULTIPLAYER_SETUP.md) and [current status](IMPLEMENTATION_STATUS.md). Earlier notes below describe the graphics milestone.
+Use Node 24. Run `npm ci`, `npm run build`, then `npm start`. Visit http://127.0.0.1:2567. Quick Race opens Race Configuration before starting. New profiles start with five laps, 19 AI opponents, Professional difficulty, clear skies and afternoon lighting. Circuits configures single player. Start time trial is optional. Records are local. See [controls](CONTROLS.md), [catalog](CIRCUIT_CATALOG.md), [rooms](MULTIPLAYER_SETUP.md) and [current status](IMPLEMENTATION_STATUS.md). Earlier notes below describe the graphics milestone.
+
+## Quick Race
+
+Select a circuit and distance, weather and time, rivals and grid position, gearbox and starting compound, rules and assists. Scroll to the summary and press **Start Race** to save this setup locally and load the grid. Back discards edits. Restore Defaults changes the form until you start. Select zero opponents for solo racing. The separate time trial remains available.
+
+Full Grand Prix follows the selected layout. Custom races accept 1–100 laps. Random rolls once at race start. Dynamic follows a repeatable 210-second rain and clearing cycle. Tyre recommendations are advisory. Track limits add five seconds for an excursion lasting over one second with penalties enabled. The simulator uses a simplified whole-car threshold and exempts the divided pit area.
+
+Online rooms reserve two human places and cap the grid at 20. Hosts set shared conditions before the countdown. Both builds need protocol av-race-10. Use a local server for tests. After building and starting, set GAME_URL to the local origin and run node tests/quick.mjs, node tests/online.mjs, node tests/authority.mjs and node tests/pit.mjs.
 
 # Apex Velocity
 _Beyond the Limit._
