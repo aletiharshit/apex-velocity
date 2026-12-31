@@ -31,3 +31,7 @@ No commercial screenshot, logo, model or audio was imported. Desktop and emulate
 ## 2.0 Phase 1
 
 Compared baseline-home-touch.jpg with phase1-home-touch.jpg at 844 × 390. The old horizontal strip crossed the car. The new navigation stays at left. phase1-garage-touch.jpg shows the silver side view after an orbit gesture. Fine edges remain visibly aliased at this resolution.
+
+## 2.0 • Ridge graphics and recovery
+
+Reproduce locally with GAME_URL set to the loopback build and node tests/ridge.mjs. Compare tests/results/ridge-before- and ridge-after- studio, day, sunset and storm JPEGs. Same 1120 × 630 WebGL chase view, zero rivals, default adaptive quality, 45 warm-up frames and 120 sampled intervals. The first pass reversed the visible side lettering and darkened upper seating. Corrected face mapping, atlas orientation and alpha testing. The storm view now reflects pit lighting and the start bridge. Repeated crowd silhouettes, fine fence aliasing, approximate tyre contact shadows and simplified pit buildings are still visible. This does not establish photorealism.

@@ -136,14 +136,17 @@ export function conditions(
         : rain
           ? new Color3(0.48, 0.54, 0.61)
           : new Color3(0.76, 0.84, 0.91);
-    road.roughness = 0.86-.55*water;
+    road.roughness = 0.89-.53*water;
+    if(road.bumpTexture)road.bumpTexture.level=.46-.29*water;
     road.albedoColor = Color3.FromHexString(
-      rain ? "#969ca3" : "#aeafb3",
+      "#c2c2c0",
     ).toLinearSpace();
+    road.albedoColor.scaleInPlace(1-.38*water)
+    road.emissiveColor.set(.016*water,.023*water,.035*water)
     road.metallic = 0
     road.clearCoat.bumpTexture=rain?road.bumpTexture:null
     road.clearCoat.isEnabled = true;
     road.clearCoat.intensity = 0.78*water;
-    road.clearCoat.roughness = 0.18;
+    road.clearCoat.roughness = .32-.19*water;
   };
 }

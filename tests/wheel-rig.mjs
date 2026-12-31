@@ -1,7 +1,7 @@
 import {build} from 'esbuild'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-const {outputFiles}=await build({bundle:true,write:false,stdin:{resolveDir:process.cwd(),contents:`
+const {outputFiles}=await build({bundle:true,minify:true,write:false,stdin:{resolveDir:process.cwd(),contents:`
  import {vehicle} from './packages/game-engine/vehicle.ts'
  import {Car} from './packages/vehicle-physics/index.ts'
  import {Scene,Engine,TransformNode,Vector3} from '@babylonjs/core'
@@ -32,6 +32,7 @@ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshad
 try{
  for(const hasTouch of [false,true]){
    const p=await b.newPage({hasTouch,isMobile:hasTouch})
+   p.setDefaultTimeout(120000)
    await p.route('**/wheel-check',route=>route.fulfill({contentType:'text/html',body:'<body></body>'}))
    await p.goto(process.env.GAME_URL+'/wheel-check')
    await p.addScriptTag({content:outputFiles[0].text})

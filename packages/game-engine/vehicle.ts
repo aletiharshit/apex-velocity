@@ -21,7 +21,8 @@ import type { Car } from "../vehicle-physics/index.ts";
 function ramp(t:number,a:number,b:number){const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
 function fabric(s: Scene) {
   const tex = new DynamicTexture("twill", 256, s, true);
-  const ctx = tex.getContext();
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+  const pixels=ctx.createImageData(256,256);
   for (let y = 0; y < 256; y++)
     for (let x = 0; x < 256; x++) {
       const over = ((x >> 3) + (y >> 3)) % 4 < 2;
@@ -32,9 +33,11 @@ function fabric(s: Scene) {
             12 * ((x + y) % 2) +
             (over ? 26 : 0),
         );
-      ctx.fillStyle = "rgb(" + n + "," + n + "," + n + ")";
-      ctx.fillRect(x, y, 1, 1);
+      const k=4*(y*256+x)
+      pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=n
+      pixels.data[k+3]=255
     }
+  ctx.putImageData(pixels,0,0)
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   tex.uScale = tex.vScale = 2.6;
   tex.update();
@@ -85,6 +88,30 @@ export async function vehicle(s: Scene, car: TransformNode) {
       wet: pivot("Wet" + id, 0, 0, 0, wheel),
     };
   });
+  // Side projection in the authored shell coordinates, before hub animation.
+  const graphic=new DynamicTexture('AV Works graphics',{width:mobile?1024:2048,height:mobile?512:1024},s,true)
+  const g=graphic.getContext() as unknown as CanvasRenderingContext2D
+  const unit=graphic.getSize().width/6
+  g.scale(unit,unit)
+  g.fillStyle='#fff';g.fillRect(0,0,6,3)
+  for(let side=0;side<2;side++){
+    g.save()
+    g.translate(3.185,1.442+side*1.5)
+    if(!side)g.scale(-1,1)
+    g.fillStyle='#21242c'
+    g.scale(.00094,.00079)
+    g.font='italic 900 148px Arial'
+    g.fillText('APEX',-220,-450)
+    g.font='italic bold 62px Arial'
+    g.fillText('V E L O C I T Y',-212,-380)
+    for(let j=0;j<3;j++){
+      g.beginPath();g.moveTo(-420+j*58,-404);g.lineTo(-365+j*58,-550)
+      g.lineTo(-330+j*58,-550);g.lineTo(-385+j*58,-404);g.fill()
+    }
+    g.restore()
+  }
+  graphic.anisotropicFilteringLevel=8;graphic.update(false)
+  let signal:PBRMaterial|undefined
   for (const m of panels) {
     const [name] = m.name.split("_");
     const p = groups.get(name)!;
@@ -99,8 +126,27 @@ export async function vehicle(s: Scene, car: TransformNode) {
     mat.backFaceCulling = false;
     mat.twoSidedLighting = true;
     if (["Carbon", "Weave"].includes(mat.name)) mat.albedoTexture = weave;
-    if (mat.name === "Signal") mat.emissiveColor = new Color3(1, 0.018, 0.003);
-    if (mat.name === "Rubber") mat.roughness = 0.68;
+    if (mat.name === "Signal") {mat.emissiveColor = new Color3(1, 0.018, 0.003);if(name==="Body")signal=mat}
+    if(mat.name==='Rosso'){
+      mat.clearCoat.isEnabled=true
+      mat.clearCoat.intensity=.92
+      mat.clearCoat.roughness=.105
+      mat.roughness=.29
+      mat.albedoTexture=graphic
+      const xyz=m.getVerticesData('position')!
+      const uv=[]
+      for(let k=0;k<xyz.length;k+=3){
+        const x=xyz[k],y=xyz[k+1],z=xyz[k+2]
+        uv.push(.5+z/6, (1.5-y+(x<0?1.5:0))/3)
+      }
+      m.setVerticesData('uv',uv)
+    }
+    if(mat.name==='Carbon'||mat.name==='Weave'){
+      mat.clearCoat.isEnabled=!mobile
+      mat.clearCoat.intensity=.36
+      mat.clearCoat.roughness=.25
+    }
+    if (mat.name === "Rubber") {mat.roughness=.76;mat.metallic=0}
   }
   const sets=hubs.map(h=>{
     const spare=h.wheel.clone("Replacement",h.hub)!
@@ -141,6 +187,7 @@ export async function vehicle(s: Scene, car: TransformNode) {
   let lastService=-1,lastStops=0,parkedUntil=0
   return (c: Car, inside: boolean, wet = false) => {
     driver.setEnabled(!inside);
+    if(signal)signal.emissiveColor.set(c.water>.08&&Math.sin(c.elapsed*12)>0?5:1,.018,.003)
     const delta = Math.min(0.05, s.getEngine().getDeltaTime() / 1000);
     const target = Math.max(
       -0.009,

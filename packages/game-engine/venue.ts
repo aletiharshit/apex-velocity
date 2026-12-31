@@ -75,7 +75,20 @@ export function venue(
       return new V(p.x + p.tz * a, p.y+y, p.z - p.tx * a);
     });
   }
-  ribbon([along(-8, 0), along(8, 0)], asphalt, 6.85);
+  if(layout.id==='ridge'){
+    // Continuous rubber deposits in vertex colour, no stacked transparent strips.
+    const offsets=[-8,-6,-2,-1.32,-1.06,-.82,-.6,-.32,0,.32,.6,.82,1.06,1.32,2,6,8]
+    const colors:number[]=[]
+    const paths=offsets.map(d=>along(d,0,i=>{
+      const t=2*Math.PI*i/N
+      const wear=Math.exp(-Math.pow((Math.abs(d)-.83)/.35,2))
+      const value=1-.43*wear*(.68+.2*Math.cos(t*13)+.12*Math.sin(t*37))-.12*(Math.abs(d)/8)**4
+      colors.push(value,value,value,1)
+      return Math.max(0,Math.min(1,(6-Math.abs(d))/4))*(2.35*Math.sin(5*t)+.94*Math.sin(9*t))
+    }))
+    const road=ribbon(paths,asphalt,6.85)
+    road.setVerticesData(VertexBuffer.ColorKind,colors)
+  }else ribbon([along(-8, 0), along(8, 0)], asphalt, 6.85);
   const {start,end,length,at}=layout.pit
   const pit=layout.pit
   const path=(offset:(d:number)=>number,y:number,lo=0,hi=length)=>
@@ -84,7 +97,8 @@ export function venue(
       return d<lo||d>hi?[]:[new V(p.x+p.tz*r,p.y+y,p.z-p.tx*r)]
     })
   const lane=(d:number)=>Math.max(7.45,pit.center(d)-4)
-  ribbon([path(()=>7.4,.009),path(pit.outer,.009)],asphalt,6.85)
+  const pitRoad=ribbon([path(()=>7.4,.009),path(pit.outer,.009)],asphalt,6.85)
+  if(layout.id==='ridge')pitRoad.setVerticesData(VertexBuffer.ColorKind,new Float32Array(4*pitRoad.getTotalVertices()).fill(1))
   const white=paint('eaecee'),gold=paint('ffc438')
   for(const edge of [lane,(d:number)=>pit.outer(d)-.55])
     ribbon([path(edge,.026),path(d=>edge(d)+.16,.026)],white)
@@ -139,7 +153,7 @@ export function venue(
     const line = (i: number) =>
       3 * Math.sin((10 * Math.PI * i) / N) +
       1.15 * Math.sin((18 * Math.PI * i) / N);
-    for (const width of [0.44, 0.15])
+    if(layout.id!=="ridge")for (const width of [0.44, 0.15])
       ribbon(
         [
           along(side * 0.82 - width, 0.004, line),
@@ -190,10 +204,26 @@ export function venue(
           2 * Math.sin(131 * a);
         return new V(125 + r * Math.cos(a), high ? h : -1, r * Math.sin(a));
       });
-    ribbon(
-      [profile(false), profile(true)],
-      paint(["354941", "465c59", "627378"][layer]),
-    );
+    const rock=paint(["354941", "465c59", "627378"][layer])
+    if(layout.id!=='ridge'){
+      ribbon([profile(false),profile(true)],rock)
+      continue
+    }
+    // Keep the foot of each slope outside the driveable envelope.
+    const crest=profile(true),colors:number[]=[]
+    const rows=Array.from({length:coarse?5:9},(_,row)=>{
+      const h=row/(coarse?4:8)
+      return crest.map((peak,i)=>{
+        const a=i*Math.PI/240
+        const spur=Math.sin(19*a+layer+2*h)*.55+Math.cos(37*a-3*h)*.32+Math.sin(89*a)*.13
+        const radius=105*h+spur*24*Math.sin(Math.PI*h)
+        const snow=Math.max(0,(peak.y*h+spur*12-94)/36)
+        const shade=.72+.24*h+.19*spur
+        colors.push(shade+snow*2.4,shade+snow*2.15,shade+snow*2,1)
+        return new V(peak.x+radius*Math.cos(a),-2+(peak.y+2)*h,peak.z+radius*Math.sin(a))
+      })
+    })
+    ribbon(rows,rock).setVerticesData(VertexBuffer.ColorKind,colors)
   }
   let seed = [...layout.id].reduce((x,c)=>x*5+c.charCodeAt(0),328)%2147483647;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

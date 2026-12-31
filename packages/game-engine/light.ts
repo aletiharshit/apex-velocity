@@ -44,6 +44,17 @@ export function lighting(s: Scene, car: TransformNode) {
     ctx.ellipse(128, 128, 55 + i, 75 + i * 0.86, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Local occlusion at the tyre contact patches, also visible without shadow maps.
+  for(const side of [-1,1])for(const front of [true,false]){
+    ctx.save()
+    ctx.translate(128+side*(front?.841:.795)*256/2.95,128-(front?1.696:-1.854)*256/5.9)
+    ctx.scale(front?23:27,14)
+    const falloff=ctx.createRadialGradient(0,0,.18,0,0,1)
+    falloff.addColorStop(0,'rgba(0,0,0,.91)')
+    falloff.addColorStop(1,'rgba(0,0,0,0)')
+    ctx.fillStyle=falloff;ctx.fillRect(-1,-1,2,2)
+    ctx.restore()
+  }
   patch.hasAlpha = true;
   patch.update();
   const contact = MeshBuilder.CreateGround(
@@ -71,7 +82,7 @@ export function lighting(s: Scene, car: TransformNode) {
     const env = mode === 1 && !menu ? (evening ??= load("venice_sunset")) : day;
     s.environmentTexture = menu ? studio : env;
     s.environmentIntensity = menu ? 0.68 : [0.51, 0.65, 0.48, 0.29][mode]*(1-.23*cloud);
-    post.exposure = menu ? 1.23 : [1.06, 1.11, 1.04, 1.16][mode];
+    post.exposure = menu ? 1.18 : [1.09, 1.14, 1.07, 1.16][mode]*(1+.07*cloud);
     const key = env === day ? 0 : 1;
     if (!skies.has(key)) {
       const backdrop = env.clone() as HDRCubeTexture;

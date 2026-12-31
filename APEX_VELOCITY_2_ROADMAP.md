@@ -21,3 +21,7 @@ Public benchmark review via [BrowserGP guide](https://browsergp.com/how-to-play/
 8. Test ranked identity, friends, ratings and championship rooms.
 9. Check each layout against geographic data including pit merges.
 10. Run device, performance, load and regression gates before release.
+
+## 2.0 • Ridge graphics and recovery
+
+Recovery verification is covered by a controlled browser fixture and normal manual collision test. The first Ridge rendering pass targets live wet reflections, asphalt, lighting, spectators, terrain and AV–01 finishes. Next profile the wet pass on a moving 20-car grid with fixed resolution, then author and rebuild both car detail levels in Blender and compare cockpit, wing and brake geometry. Keep Phase 3 gated on graphics and cross-device validation.

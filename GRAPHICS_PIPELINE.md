@@ -5,3 +5,9 @@ Service gates now use one alpha-blended sheet per surface with depth testing, no
 ## 2.0 Phase 1
 
 The Home component supplies temporary azimuth and zoom only for the garage. The existing Babylon scene and paint palette remain shared. Leaving the viewer restores the normal menu camera.
+
+## 2.0 • Ridge graphics and recovery
+
+Ridge uses a shaded 17-column asphalt ribbon with opaque tyre deposits, relief terrain rings, a seeded alpha-tested spectator atlas across stepped rows, and additional pit building and stand geometry. The controls, circuit centreline and surface physics are unchanged. On wet Ridge, medium and above on fine pointers can use a lazy 512 px planar mirror with blur. The render list includes the local car, sky and opaque scenery at creation. Other cars and animated pit staff are not individually tracked. Elevated layouts, coarse pointers and low settings keep HDR reflections. Wetness changes substrate colour, roughness, normal strength and coat. Cloud cover changes fill and shadow density. This is a real-time approximation without ray tracing, volumetric clouds or full-scene indirect illumination.
+
+Medium refreshes the wet mirror every other frame. Adaptive mode drops the mirror after a 90-frame average over 37 ms. It can return below 21 ms at base render scale. High presets retain per-frame updates.

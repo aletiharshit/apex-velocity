@@ -67,7 +67,9 @@ try{
  if(mobile)await confirm.tap();else await confirm.click()
  await p.locator('.compoundPanel').waitFor({state:'hidden'})
  for(const phase of ['Prepare','Remove','Fit','Torque check','Clear lane']){
- if(mobile){
+ // On slow screenshot backends a capture can outlast an entire task.
+ // The in-page analyser retains every observed stage across screenshots.
+ if(mobile||process.env.PIT_METER_ONLY==='1'){
    await p.waitForFunction(key=>window.pitLevels[key]>0,phase)
    continue
  }

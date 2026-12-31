@@ -27,3 +27,7 @@ Both GLBs have matching JSON metadata in apps/client/public/models. No fabric te
 ## 2.0 Phase 1
 
 Garage reuses the existing AV–01 mesh and six paint values. No second chassis, team decals, new environment scans or recorded animation clips included.
+
+## 2.0 • Ridge graphics and recovery
+
+Runtime art in packages/game-engine/vehicle.ts adds a two-sided sidepod projection and clear coat to the existing AV–01. The weave uses a single pixel-buffer upload. light.ts adds wheel shadows to the existing contact texture. ridge.ts generates a 1024 × 512 crowd atlas. Both car GLBs are unchanged. New detailed chassis, hands, scanned venue art and animated spectators remain outstanding.

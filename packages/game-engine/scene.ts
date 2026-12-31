@@ -1,3 +1,4 @@
+import {grandstand,wetReflection} from './ridge.ts'
 import {incidents} from "./incident.ts"
 import {apron} from './apron.ts'
 import {approach} from '../vehicle-physics/index.ts'
@@ -52,7 +53,10 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     cam = new FreeCamera("view", new V(), s);
   cam.minZ = 0.04;
   cam.maxZ = 1500;
-  new HemisphericLight("sky", new V(0, 1, 0), s).intensity = 0.27;
+  const fill=new HemisphericLight("sky",new V(0,1,0),s)
+  fill.diffuse=new Color3(.83,.91,1)
+  fill.groundColor=new Color3(.23,.20,.18)
+  fill.intensity=.27
   const sun = new DirectionalLight("sun", new V(0.5, -1, 0.42), s);
   sun.intensity = 2.35;
   sun.shadowFrustumSize = 16;
@@ -146,6 +150,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     panel.parent = parent;
     if (parent.name === "AV garage") panel.rotation.y = Math.PI;
     panel.position.set(x, y, z);
+    return panel;
   }
   sign("A P E X", 1.16, 0.127, 0, 0.873, -2.455, car);
   for(const [dist,title] of [[0,"PIT  ›"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
@@ -369,6 +374,26 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       box(silver,24.4,9.25,z+3,.085,.085,6.06,track).rotation.x=j%2?.16:-.16
     }
   }
+  if(layout.id==='ridge'){
+    grandstand(s,track)
+    // Twin rails and raked steel braces along the public concourse.
+    for(const y of [2,2.55,3.12])box(silver,-15.96,y,54,.06,.053,120,track)
+    for(let j=0;j<20;j++){
+      const z=j*6-5
+      box(silver,-15.96,2.3,z,.065,1.7,.065,track)
+      box(black,-16.08,1.16,z+3,.08,1.23,5.97,track)
+      box(red,-16,1.73,z+3,.06,.08,5.97,track)
+      box(silver,-20,10.18,z+1.5,10.8,.08,.08,track).rotation.y=.27
+      box(silver,-20,10.18,z+4.5,10.8,.08,.08,track).rotation.y=-.27
+      box(black,24.58,4.86,z+3,.22,1.32,5.84,track)
+      box(red,24.44,4.23,z+3,.1,.09,5.84,track)
+      for(let i=0;i<4;i++)box(light,24.45,4.84,z+.52+i*.24,.04,.71,.11,track).rotation.x=.36
+    }
+    for(let i=0;i<5;i++){
+      const signboard=sign('RIDGE    /    APEX',11,1.1,-15.91,1.15,i*24+6,track)
+      signboard.rotation.y=-Math.PI/2
+    }
+  }
   const towers=Math.ceil(layout.length/42)
   for (let i = 0; i < towers; i++) {
     const p = segments[Math.floor(i*N/towers)];
@@ -412,6 +437,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       merged.receiveShadows = true;
     }
   }
+  const reflection=layout.id==="ridge"?wetReflection(s,track,asphalt,car):undefined
+  let detail=0,reflectionBudget=true
   const sky = new Color4(0.48, 0.74, 0.95, 1),
     storm=new Color4(.41,.48,.56,1),
     night = new Color4(0.065, 0.068, 0.08, 1);
@@ -438,6 +465,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     grid:(...args:Parameters<typeof rivals>)=>{guests=args[0];remote=rivals(...args)},
     backend: e instanceof WebGPUEngine ? "WebGPU" : "WebGL 2",
     quality(level: number) {
+      detail=level
+      reflectionBudget=true
       e.setHardwareScalingLevel(
         [1.45, 1.15, 1 / Math.min(devicePixelRatio, 1.5), 0.8, 0.65][level],
       );
@@ -454,6 +483,8 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
 
       guide.setEnabled(guidance&&!menu)
       const {rain,cloud}=atmosphere(menu?0:mode,seconds)
+      fill.intensity=menu?.27:hour===3?.13:.29+.19*cloud
+      shadows.setDarkness(menu?0:.13+cloud*.48)
       mode=hour
       setLighting(menu, mode,cloud);
       const watt=mode===3?6:cloud>.8?1.7:.58
@@ -467,10 +498,11 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       car.rotation.x=menu?0:surface.pitch
       car.position.set(menu?0:c.x,base,menu?0:c.z);
       car.rotation.y = menu ? 0 : c.heading;
+      weather(menu ? 0 : mode, c.speed,rain,cloud);
       sun.position
         .copyFrom(car.position)
         .subtractInPlace(sun.direction.scale(20));
-      weather(menu ? 0 : mode, c.speed,rain,cloud);
+      reflection?.(menu?0:rain,reflectionBudget?detail:0)
       const servicing=!menu&&c.service>=0
       const cinematic=servicing&&serviceCam
       updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu);
@@ -560,6 +592,10 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
         if (++frames >= 90) {
           const avg = elapsed / frames,
             current = e.getHardwareScalingLevel();
+          // Shed the second scene pass before reducing resolution further.
+          // Hysteresis prevents material recompilation near the frame budget.
+          if(avg>37)reflectionBudget=false
+          else if(avg<21&&current<=baseScale+.001)reflectionBudget=true
           const next =
             avg > 37
               ? Math.min(baseScale * 1.35, current + 0.1)
