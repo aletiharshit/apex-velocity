@@ -168,3 +168,17 @@ Local results with in-memory backend
 - Ridge adds relief geometry, a grandstand atlas, trackside structures, rubber deposits and selective wet reflections. Both AV–01 detail levels share the new runtime finish, livery and shadow work. No Blender re-export or change to model hierarchy.
 - Local Node suite 184/184. WebGPU keyboard and WebGL touch smoke passed. The wheel test needed a longer startup allowance and minified bundle. Both rigs passed left/right/neutral, roll and parent checks. On a slow capture host tests/pit.mjs missed a short HUD stage, then timed out loading alongside another test. Isolated PIT_METER_ONLY=1 passed Soft service, phase audio, release and rejoin. This mode still asserts every required phase but skips intermediate screenshot delays. Local two-client authority run finished at 86.033 and 88.000 s with pit stops. Separate browser clients synchronized Monza 10 laps at night in light rain and reconnected.
 - Remaining work includes physical phone verification, moving wet-grid profiling, professional car geometry, scanned terrain, scene-wide shadows and animation polish. No production deployment.
+
+## 2.0 Phase 2 • 20-car rendering
+
+Distant AV01s share four batches. Close, ghosted and servicing cars keep
+their articulated rigs. Both car budgets gain carbon aero details and
+straight circuits gain a supported bridge extension and inspection rail.
+Road queries reject distant segment blocks before exact contact checks.
+
+Production build passed with a large chunk warning. 185 automated tests
+passed. Local checks passed for WebGPU keyboard, WebGL 2 touch, both wheel
+rigs, Soft service and exit, online rooms and the two-client authority race.
+See PERFORMANCE_REPORT.md for dry and wet Ridge measurements. Moving
+performance remains below 30 FPS on this host. Physical phones, full-lap
+performance and every venue have not been benchmarked in this pass.

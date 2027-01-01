@@ -33,3 +33,24 @@ Run node tests/ridge.mjs with GAME_URL=http://127.0.0.1:2603 against the built i
 | Final adaptive pass, later session | 11 | 12 | 11 |
 
 Final frame times median/p95 in milliseconds were 99/132 day, 85/132 sunset, 86/133 storm. No sampled page or shader errors. Vite bundling also changed from about 10 seconds to 191 seconds across sessions. These are observations on a variable host, not an isolated attribution of FPS changes or representative device rates. The final storm image shows the HDR fallback. The earlier full mirror rendered trackside lighting. No performance sign-off. Profile the same build and baseline back-to-back at fixed resolution on hardware, including a moving grid. Final production client entry 6876.14 kB, 1584.61 kB gzip, chunk size warning remains.
+
+## 2.0 Phase 2 • Ridge, P20 of 20
+
+Local production client, Chrome WebGL 2, 1120 × 630 viewport. Run
+`node tests/grid20.mjs` with GAME_URL set to the loopback server.
+The harness samples 48 animation frames after 12 warmup frames in each
+case and counts WebGL triangle submissions including instance multiplicity.
+Baseline is 28933e0 with the same harness. Values are before → after.
+
+| Condition | FPS | p95 ms | Calls/frame | Triangles/frame | Render width |
+|---|---:|---:|---:|---:|---:|
+| Dry paused | 8.9 → 17.9 | 150 → 84 | 1541 → 306 | 1307400 → 504780 | 1120 → 1018 |
+| Dry accelerating | 4.9 → 9.8 | 401 → 233 | 1524 → 252 | 1430887 → 580645 | 1018 → 933 |
+| Heavy rain paused | 8.3 → 22.9 | 166 → 86 | 1543 → 308 | 1561544 → 518156 | 933 → 861 |
+| Heavy rain accelerating | 4.8 → 16.5 | 433 → 119 | 1616 → 346 | 1762361 → 473899 | 861 → 829 |
+
+Short samples, adaptive resolution, different positions after launch and variable
+host load limit FPS comparisons. A renderer-only intermediate dry paused run
+at 1120 width also measured 306 calls. Moving dry reached just 5.3 FPS in
+that run. Repeat on fixed-resolution physical hardware before setting budgets.
+No sustained 30/60 FPS claim. Next profile physics catch-up and pit apron costs.

@@ -1,3 +1,4 @@
+import {fleet} from './fleet.ts'
 import {approach,workEnd} from '../vehicle-physics/index.ts'
 import {approachPath} from './apron.ts'
 import {handoff,wheelTravel,servicePose} from './service.ts'
@@ -9,13 +10,42 @@ export function grid(car:TransformNode,layout:Circuit){
  const nodes=new Map<string,{root:TransformNode,paint:PBRMaterial,parts:TransformNode[]}>()
  const red=car.getChildMeshes().find(m=>m.material?.name==='Rosso')!.material as PBRMaterial
  const palette=paints.map(c=>Color3.FromHexString(c).toLinearSpace())
- return (others:Rival[],color=0)=>{
+ let distant:ReturnType<typeof fleet>|undefined
+ const poses=new Map<string,{x:number,z:number,heading:number}>()
+ const pool:Array<{root:TransformNode,paint:PBRMaterial,parts:TransformNode[]}>=[]
+ function release(id:string){
+   const rig=nodes.get(id)!
+   nodes.delete(id)
+   if(pool.length<3){rig.root.setEnabled(false);pool.push(rig)}
+   else{rig.root.dispose();rig.paint.dispose()}
+ }
+ return (others:Rival[],color=0,viewer:{x:number,z:number}=car.position)=>{
+ const k=1-Math.exp(-car.getScene().getEngine().getDeltaTime()*.025)
+ for(const id of poses.keys())if(!others.some(p=>p.id===id))poses.delete(id)
  let closest=65,remote:{root:TransformNode,time:number,slot:number}|undefined
  red.albedoColor=palette[color]
- for(const [id,v] of nodes)if(!others.some(p=>p.id===id)){v.root.dispose();v.paint.dispose();nodes.delete(id)}
+ for(const id of nodes.keys())if(!poses.has(id))release(id)
  for(const p of others){
  let v=nodes.get(p.id)
  const ground=layout.project(p.x,p.z,p.index)
+ const pos=poses.get(p.id)??{x:p.x,z:p.z,heading:p.heading}
+ pos.x+=(p.x-pos.x)*k
+ pos.z+=(p.z-pos.z)*k
+ pos.heading+=Math.atan2(Math.sin(p.heading-pos.heading),Math.cos(p.heading-pos.heading))*k
+ poses.set(p.id,pos)
+ // Hysteresis keeps cars near the cutoff from switching every frame.
+ const distance=Math.hypot(viewer.x-pos.x,viewer.z-pos.z)
+ if(distance>(v?20:15)&&(p.ghost??0)<=0&&(p.service??-1)<0){
+   if(v)release(p.id)
+   distant??=fleet(car)
+   distant.draw(p,pos.x,ground.y,pos.z,ground.pitch,pos.heading)
+   continue
+ }
+ if(!v&&pool.length){
+   v=pool.pop()!
+   v.root.setEnabled(true)
+   nodes.set(p.id,v)
+ }
  if(!v){
  const root=car.clone('guest-'+p.id,null)!
  const paint=red.clone('paint-'+p.id)!
@@ -30,9 +60,8 @@ export function grid(car:TransformNode,layout:Circuit){
  const opacity=(p.ghost??0)>0?.55:1
  if(v.root.metadata!==opacity){v.root.metadata=opacity;for(const mesh of v.root.getChildMeshes())mesh.visibility=opacity}
  v.paint.albedoColor=palette[p.color]
- const k=1-Math.exp(-car.getScene().getEngine().getDeltaTime()*.025)
- v.root.position.x+=(p.x-v.root.position.x)*k;v.root.position.z+=(p.z-v.root.position.z)*k
- v.root.position.y=ground.y;v.root.rotation.x=ground.pitch;v.root.rotation.y+=Math.atan2(Math.sin(p.heading-v.root.rotation.y),Math.cos(p.heading-v.root.rotation.y))*k
+ v.root.position.set(pos.x,ground.y,pos.z)
+ v.root.rotation.set(ground.pitch,pos.heading,0)
  const time=(p.service??-1)<0?-1:Math.max(0,p.service!-approach)
  if(time>=0){
    const d=Math.hypot(car.position.x-p.x,car.position.z-p.z)
@@ -72,6 +101,7 @@ export function grid(car:TransformNode,layout:Circuit){
  if(node.name.endsWith('Driver'))node.setEnabled(true)
  }
  }
+ distant?.flush()
  return remote
  }
 }

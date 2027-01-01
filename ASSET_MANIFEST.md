@@ -31,3 +31,10 @@ Garage reuses the existing AV–01 mesh and six paint values. No second chassis,
 ## 2.0 • Ridge graphics and recovery
 
 Runtime art in packages/game-engine/vehicle.ts adds a two-sided sidepod projection and clear coat to the existing AV–01. The weave uses a single pixel-buffer upload. light.ts adds wheel shadows to the existing contact texture. ridge.ts generates a 1024 × 512 crowd atlas. Both car GLBs are unchanged. New detailed chassis, hands, scanned venue art and animated spectators remain outstanding.
+
+## Phase 2 runtime detail
+
+fleet.ts derives distant geometry from the active AV01 GLB. vehicle.ts adds
+swept carbon diffuser fences, wing bridges and pylons under Body on both
+budgets. scene.ts extends the straight gantry with truss, catwalk and railing.
+No extra downloads or changes to the GLB pivot contract.

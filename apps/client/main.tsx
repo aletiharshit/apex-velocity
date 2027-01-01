@@ -506,8 +506,8 @@ function boot(){return create(canvas,active)
       const list=watching&&car.retired?watchList():[]
       const target=list[watchIndex%list.length]
       const viewer=target?Object.assign(new Car(active),target):car
-      if(target)g.grid(rivals.filter(r=>r.id!==target.id),rivals.find(r=>r.id===target.id)?.color??0)
-      else g.grid(mode==='drive'||mode==='paused'?rivals:[],studio.open?studio.paint:net.self?.color??gridColor)
+      if(target)g.grid(rivals.filter(r=>r.id!==target.id),rivals.find(r=>r.id===target.id)?.color??0,viewer)
+      else g.grid(mode==='drive'||mode==='paused'?rivals:[],studio.open?studio.paint:net.self?.color??gridColor,viewer)
       soundFrame(viewer,rivals,mode,cockpit,net.frame?.control.phase??director.phase,laps,net.frame?.phase==='countdown'||lights>0,prefsPit.camera)
       g.draw(viewer, mode === "menu"||mode==="quick"||mode==="circuits"||mode==="online", target?angle===1:cockpit, climate, Math.min(5, serviceTime),held.has("KeyB")||padDown.has("KeyB"),prefsPit.camera,target?angle:0,prefsPit.guide,hour,net.frame?.elapsed??total,studio.open?studio:undefined);
     });

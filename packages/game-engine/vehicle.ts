@@ -13,6 +13,7 @@ import {
   DynamicTexture,
   StandardMaterial,
   MeshBuilder,
+  Mesh,
   Color3,
   Texture,
 } from "@babylonjs/core";
@@ -148,6 +149,33 @@ export async function vehicle(s: Scene, car: TransformNode) {
     }
     if (mat.name === "Rubber") {mat.roughness=.76;mat.metallic=0}
   }
+  // Swept carbon fences, flap bridges and rear pylons share one draw
+  // and inherit chassis pitch without changing the authored hub pivots.
+  const vanes:Mesh[]=[]
+  function blade(sections:number[][]){
+    const pathArray=sections.map(([x,y,z,h,t])=>[
+      new Vector3(x-t,y,z),new Vector3(x+t,y,z),
+      new Vector3(x+t*.55,y+h,z),new Vector3(x-t*.55,y+h,z)
+    ])
+    vanes.push(MeshBuilder.CreateRibbon('vane',{pathArray,closePath:true},s))
+  }
+  for(const side of [-1,1]){
+    for(let i=1;i<=3;i++){
+      const x=side*i*.132
+      blade([[x,.082,-1.5,.04,.006],[x*1.05,.058,-1.97,.083,.007],
+             [x*1.1,.054,-2.155,.123,.006],[x*1.12,.075,-2.215,.06,.002]])
+    }
+    for(const x of [.36,.76]){
+      blade([[side*x,.117,2.57,.015,.004],[side*x,.136,2.45,.049,.006],
+             [side*(x+.018),.185,2.26,.055,.005],[side*(x+.04),.23,2.11,.018,.003]])
+    }
+    blade([[side*.098,.385,-1.95,.012,.004],[side*.098,.38,-2.04,.326,.014],
+           [side*.093,.43,-2.1,.282,.011],[side*.09,.681,-2.16,.028,.003]])
+  }
+  const aero=Mesh.MergeMeshes(vanes,true)!
+  aero.name='AV01 carbon aero'
+  aero.material=panels.find(m=>m.material?.name==='Carbon')!.material
+  aero.parent=body
   const sets=hubs.map(h=>{
     const spare=h.wheel.clone("Replacement",h.hub)!
     return [h.wheel,spare].map(w=>{

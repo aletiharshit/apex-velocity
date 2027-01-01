@@ -170,6 +170,20 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     box(silver,-13.3+1.4*j,9.45,110,1.9,.1,.1,track).rotation.z=(j%2?1:-1)*.73
   }
   box(red,0,5.27,110,27.8,.11,.32,track)
+  // Complete the bridge across pit road to its outboard column.
+  for(const y of [5.55,8.6])box(black,18.5,y,110,9.4,.26,.42,track)
+  for(let i=0;i<4;i++){
+    box(silver,15.125+2.25*i,7.075,110,3.8,.14,.16,track).rotation.z=(i%2?1:-1)*.936
+  }
+  for(const x of [-13.8,23]){
+    box(black,x,8.23,110,.45,1.1,.45,track)
+    box(silver,x,2.55,110.45,.21,5.1,.22,track)
+    for(let i=0;i<10;i++)box(silver,x, .4+i*.49,110.27,.15,.09,.62,track)
+  }
+  // Inspection catwalk with toe board, intermediate rail and uprights.
+  box(black,0,8.82,109.65,28,.1,1.1,track)
+  for(const y of [9.38,10])box(silver,0,y,109.14,28,.049,.049,track)
+  for(let i=-7;i<=7;i++)box(silver,i*1.96,9.4,109.14,.055,1.21,.055,track)
   for (const side of [-1, 1]) {
     box(black, side>0?23:-13.8, 4, 110, 0.45, 8, 0.45, track);
     for (let i = 1; i < 6; i++) {

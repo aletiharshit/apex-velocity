@@ -57,11 +57,33 @@ const segments = road.map(({ x, z }, i) => {
  return {x,z,len,tx:dx/len,tz:dz/len,y:elevation(i),wall,width:Math.min(8,wall-1.25)}
 });
 const length = segments.reduce((a, b) => a + b.len, 0);
+// All layouts contain whole blocks of eight segments. Include the last
+// endpoint and pad for projection roundoff at a shared vertex.
+const bounds=Array.from({length:N/8},(_,block)=>{
+  const points=Array.from({length:9},(_,j)=>segments[(block*8+j)%N])
+  const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+  return {left:Math.min(...xs)-1e-6,right:Math.max(...xs)+1e-6,
+          low:Math.min(...zs)-1e-6,high:Math.max(...zs)+1e-6}
+})
 function project(x: number, z: number,near?:number) {
   let best = Infinity,
     index = 0,
     offset = 0;
-  for(let j=near===undefined?0:-18;j<(near===undefined?N:19);j++){const i=near===undefined?j:(near+j+N)%N;
+  // The hint is a known point on the path. Use it as an upper bound
+  // only, preserving original scan order and ties across the finish line.
+  let radius=Infinity
+  if(near!==undefined){
+    const hint=segments[(near+N)%N]
+    radius=(x-hint.x)**2+(z-hint.z)**2+1e-8
+  }
+  let i=near===undefined?0:(near-18+N)%N
+  for(let remaining=near===undefined?N:37;remaining>0;){
+    const b=bounds[i>>3],count=Math.min(remaining,8-(i&7))
+    remaining-=count
+    const bx=Math.max(0,b.left-x,x-b.right),bz=Math.max(0,b.low-z,z-b.high)
+    const end=i+count
+    if(bx*bx+bz*bz<=Math.min(radius,best)){
+    for(;i<end;i++){
     const s = segments[i],
       dx = x - s.x,
       dz = z - s.z;
@@ -72,6 +94,9 @@ function project(x: number, z: number,near?:number) {
       index = i;
       offset = dx * s.tz - dz * s.tx;
     }
+    }
+    }
+    i=end===N?0:end
   }
   const seg=segments[index],next=segments[(index+1)%N]
  const t=Math.min(1,Math.max(0,((x-seg.x)*seg.tx+(z-seg.z)*seg.tz)/seg.len))

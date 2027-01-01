@@ -11,3 +11,14 @@ The Home component supplies temporary azimuth and zoom only for the garage. The 
 Ridge uses a shaded 17-column asphalt ribbon with opaque tyre deposits, relief terrain rings, a seeded alpha-tested spectator atlas across stepped rows, and additional pit building and stand geometry. The controls, circuit centreline and surface physics are unchanged. On wet Ridge, medium and above on fine pointers can use a lazy 512 px planar mirror with blur. The render list includes the local car, sky and opaque scenery at creation. Other cars and animated pit staff are not individually tracked. Elevated layouts, coarse pointers and low settings keep HDR reflections. Wetness changes substrate colour, roughness, normal strength and coat. Cloud cover changes fill and shadow density. This is a real-time approximation without ray tracing, volumetric clouds or full-scene indirect illumination.
 
 Medium refreshes the wet mirror every other frame. Adaptive mode drops the mirror after a 90-frame average over 37 ms. It can return below 21 ms at base render scale. High presets retain per-frame updates.
+
+## 2.0 grid rendering
+
+Rivals enter detailed range at 15 m and leave beyond 20 m. A shared pose
+continues across both thresholds. Three spare rigs can be retained for reuse.
+Ghost and service states always use full rigs. Other distant cars share four
+thin-instance batches derived from the loaded chassis, static trim, turning
+wheels and compound bands. Each frame uploads only transforms and colours
+to reusable buffers. The distant model simplifies tread, driver, flap and
+suspension detail. Full rigs retain authored animation. Watch for visible
+changes at the distance boundary and higher costs during mass recoveries.
