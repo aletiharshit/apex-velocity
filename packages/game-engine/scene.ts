@@ -451,6 +451,12 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       merged.receiveShadows = true;
     }
   }
+  // Circuit scenery stays in world space. Guidance and weather keep
+  // their existing visibility and material updates.
+  for(const mesh of track.getChildMeshes()){
+    if(mesh!==guide&&!mesh.skeleton&&!mesh.billboardMode&&mesh.animations.length===0)
+      mesh.freezeWorldMatrix()
+  }
   const reflection=layout.id==="ridge"?wetReflection(s,track,asphalt,car):undefined
   let detail=0,reflectionBudget=true
   const sky = new Color4(0.48, 0.74, 0.95, 1),

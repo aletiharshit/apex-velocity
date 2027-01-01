@@ -148,7 +148,11 @@ const portals=boxes.map(station=>{
 })
 const pit={portals,start,end,at,length:extent,limit,bay,split,merge,center,outer,divided,point,route,boxes}
 
-return {pit,id,buildings,sand,height,theme,road,segments,N,length,project,span,view:[x-pad,z-pad,w+2*pad,h+2*pad].join(' '),points:road.filter((_,i)=>i%3===0).map(p=>p.x+','+-p.z).join(' ')}
+// A contact patch centre is at most hypot(.795,1.854) metres
+// from the chassis origin. Distance to the same segment set is
+// 1-Lipschitz. Leave a margin for roundoff and the pit classification.
+const asphaltRadius=Math.min(7.4,...segments.map(s=>s.width-.3))-2.02
+return {asphaltRadius,pit,id,buildings,sand,height,theme,road,segments,N,length,project,span,view:[x-pad,z-pad,w+2*pad,h+2*pad].join(' '),points:road.filter((_,i)=>i%3===0).map(p=>p.x+','+-p.z).join(' ')}
 }
 export type Circuit=ReturnType<typeof circuit>
 export const ridge=circuit('ridge',ridgeRoad)

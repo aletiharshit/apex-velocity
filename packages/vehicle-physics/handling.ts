@@ -58,16 +58,19 @@ export function centre(c:Car){
  c.leftAngle=c.rightAngle=c.rack=c.turnYaw=c.steer=c.slip=0
  for(const w of c.wheels)w.driveSlip=w.omega=w.slipAngle=0
 }
-export function contactForces(c:Car,t:Circuit,dt:number,demand:number,drive:number,braking:number){
+export function contactForces(c:Car,t:Circuit,dt:number,demand:number,drive:number,braking:number,centreDistance=Infinity){
  const v=c.speed,normal=1.58*(9.81+.003*v*v)*Math.max(.16,c.gripFactor)
  const sin=Math.sin(c.heading),cos=Math.cos(c.heading)
  let lateral=0,accel=0,resistance=0,slip=0
  for(let i=0;i<4;i++){
    const w=c.wheels[i],z=i<2?1.696:-1.854,x=(i%2?1:-1)*(i<2?.841:.795)
-   const s=t.project(c.x+cos*x+sin*z,c.z-sin*x+cos*z,c.index)
-   const edge=Math.abs(s.offset)-s.width
-   w.kind=s.apron&&s.offset>7.4&&(!s.divider||s.offset>10)?'pit':
-     edge<-.3?(c.wet?'wet':'asphalt'):edge<.55?'kerb':runoff(t,s.offset)
+   if(centreDistance<t.asphaltRadius)w.kind=c.wet?'wet':'asphalt'
+   else{
+     const s=t.project(c.x+cos*x+sin*z,c.z-sin*x+cos*z,c.index)
+     const edge=Math.abs(s.offset)-s.width
+     w.kind=s.apron&&s.offset>7.4&&(!s.divider||s.offset>10)?'pit':
+       edge<-.3?(c.wet?'wet':'asphalt'):edge<.55?'kerb':runoff(t,s.offset)
+   }
    const [long,lat,roll,drag,wear]=surfaces[w.kind]
    // Compound grip already includes rain loss for dry slicks.
    const wet=c.wet?(c.compound<3?1.12:1.05):1

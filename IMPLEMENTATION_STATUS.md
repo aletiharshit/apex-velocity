@@ -182,3 +182,23 @@ rigs, Soft service and exit, online rooms and the two-client authority race.
 See PERFORMANCE_REPORT.md for dry and wet Ridge measurements. Moving
 performance remains below 30 FPS on this host. Physical phones, full-lap
 performance and every venue have not been benchmarked in this pass.
+
+## Phase 2 • fixed-resolution performance follow-up
+
+Offline rivals now reuse simulation objects. Ranking counts finishers once
+per tick. Interior tyre classification uses a conservative bound from the
+existing centre projection. Near an edge all wheels retain separate lookups.
+The same tyre loads, slip, wear and 120 Hz stepping remain in use. Fixed
+garage equipment is batched and distant idle animation work staggered.
+
+186 tests passed, including wheel-state and force comparison against the
+unconditional projection path. Local builds passed with a large chunk warning.
+WebGPU keyboard, WebGL 2 touch emulation, both wheel rigs, Soft pit exit and
+the two-client authority race passed. Browser reconnection timed out twice
+before the startup fix. Reclaiming the seat during loading and preloading the
+last room circuit passed the subsequent Monza two-browser reload test with
+the original server timeout. The lobby still validates the circuit version.
+
+Stable 30 FPS is unresolved. See PERFORMANCE_REPORT.md for mixed fixed-size
+results, slow frames and hardware. No physical phone or sustained full-grid
+lap performance certification. No new external assets.

@@ -22,3 +22,12 @@ wheels and compound bands. Each frame uploads only transforms and colours
 to reusable buffers. The distant model simplifies tread, driver, flap and
 suspension detail. Full rigs retain authored animation. Watch for visible
 changes at the distance boundary and higher costs during mass recoveries.
+
+## Grid follow-up
+
+Stationary circuit meshes cache world transforms before dynamic crew and
+incident objects are created. Fixed equipment merges by material per team
+before applying the team transform. Waiting crews use a conservative 14 m
+camera-frustum sphere and stagger existing distant idle samples. Active
+visitors bypass frustum rejection. No model budget, texture resolution or
+shadow setting changes. No new third-party assets.

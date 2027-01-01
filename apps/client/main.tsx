@@ -20,6 +20,7 @@ import {Online,net,invited} from './Online'
 import {paints,type Snapshot} from '../../packages/networking/protocol.ts'
 import {pilot} from '../../packages/vehicle-physics/driver.ts'
 import type {Rival} from '../../packages/game-engine/grid.ts'
+let localGrid:(Car & Rival)[]=[]
 let rivals:Rival[]=[],bots:Car[]=[],botPace=Number(localStorage.skill??.7),position=1,netTarget='',preference=true
 import {createSession,validPaint,teammate} from './session'
 let lastInput=0,gridColor=validPaint(Number(localStorage.paint)),gridStart=1
@@ -95,7 +96,9 @@ const change = (next: string) => {
 };
 function restart() {
   contacts=resetSerial=0;watching=stats=false;watchIndex=angle=0;director=new Control();car = new Car(active);total=0;lights=laps?360:0;strategy=false
- bots=bots.map(()=>new Car(active))
+ // Reuse the live offline cars instead of spreading every field each frame.
+ localGrid=bots.map((_,i)=>Object.assign(new Car(active),{id:String(i),color:rivalPaint(i+1)}))
+ bots=localGrid
  position=quick?gridStart:1
  const {rain,cloud}=atmosphere(climate,0)
  const field=[...bots]
@@ -469,7 +472,8 @@ function boot(){return create(canvas,active)
           if(laps)car.started=true
           const field=[car,...bots.filter(b=>b.lap<=laps)]
           const running=field.filter(c=>!c.retired).sort((a,b)=>((b.lap-a.lap)*active.N+b.index-a.index)-(b.gate===1&&b.index>active.N*.75?active.N:0)+(a.gate===1&&a.index>active.N*.75?active.N:0))
-          running.forEach((c,i)=>{c.elapsed=total;c.raceRank=i+1+bots.filter(b=>b.lap>laps).length})
+          const finished=bots.length+1-field.length
+          running.forEach((c,i)=>{c.elapsed=total;c.raceRank=i+1+finished})
           if(climate===7){const {rain,cloud}=atmosphere(7,total);for(const c of field)roadWeather(c,rain,hour,cloud)}
           traffic(field)
           if(laps)director.update(field,active,sim);else recover(car,active,field)
@@ -484,7 +488,7 @@ function boot(){return create(canvas,active)
           acc -= dt;
         }
         if(!net.online&&bots.length&&mode==="drive"){
-          rivals=bots.map((b,i)=>({...b,id:String(i),color:rivalPaint(i+1)})).filter(b=>!b.removed&&b.lap<=laps)
+          rivals=localGrid.filter(b=>!b.removed&&b.lap<=laps)
           const progress=(b:Car)=>(b.lap-1)*active.N+b.index-(b.gate===1&&b.index>active.N*.75?active.N:0)
           position=1+bots.filter(b=>!b.retired&&progress(b)>progress(car)).length
         }
@@ -517,6 +521,13 @@ net.onChange=()=>{if(net.pending&&net.lobby&&!net.room)mode='online';render()}
 net.onExit=()=>{watching=stats=false;rivals=[];bots=[];auto=localStorage.gears!=="manual";car=new Car(active);netTarget='';change("menu")}
 let switching=Promise.resolve()
 net.onConfig=async lobby=>{
+ // Claim a reserved seat before loading GPU resources. Snapshots stay
+ // buffered in net.frame until the scene and its asset version are ready.
+ if(!game){
+   await initialScene
+   if(net.lobby!==lobby)return
+ }
+ sessionStorage.setItem('lastRoomCircuit',lobby.config.id)
  const v=lobby.config
  laps=v.laps;climate=v.weather;hour=v.hour??0;auto=net.self?.auto??auto
  if(netTarget!==v.id){
@@ -543,7 +554,24 @@ net.onFrame=(frame:Snapshot)=>{
  if(frame.phase==='finished'&&!mine.retired)change('results')
 }
 render()
-boot().then(()=>{if(invited){change("online");if(sessionStorage.reconnect)void net.join({},'',sessionStorage.reconnect)}}).catch((e) => {
+async function startClient(){
+ const token=sessionStorage.reconnect
+ if(invited)mode='online'
+ if(token){
+   void net.join({},'',token)
+   // Avoid building and immediately discarding the default 3D scene.
+   const id=sessionStorage.getItem('lastRoomCircuit')
+   if(id&&id!==active.id&&entry(id)){
+     try{
+       active=await loadCircuit(id)
+       car=new Car(active)
+     }catch{ /* Normal lobby configuration retries the authoritative circuit. */ }
+   }
+ }
+ await boot()
+}
+const initialScene=startClient()
+initialScene.catch((e) => {
     console.error(e);
     error =
       "Unable to load the circuit. Enable hardware acceleration and WebGL 2 or WebGPU, then reload.";

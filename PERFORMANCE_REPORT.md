@@ -54,3 +54,34 @@ host load limit FPS comparisons. A renderer-only intermediate dry paused run
 at 1120 width also measured 306 calls. Moving dry reached just 5.3 FPS in
 that run. Repeat on fixed-resolution physical hardware before setting budgets.
 No sustained 30/60 FPS claim. Next profile physics catch-up and pit apron costs.
+
+## Phase 2 • fixed-resolution follow-up
+
+Chrome WebGL 2, ANGLE D3D11, Intel Iris Xe. Use the loopback production
+server, set GAME_URL, then run `node tests/grid20.mjs --fixed --profile`
+for Chrome CPU profiling or `node tests/grid20.mjs --fixed --native` to
+avoid both the CPU profiler and intercepted draw calls. Fixed mode intercepts
+the local Vite bundle and disables the adaptive budget in memory, including
+its reflection fallback. It asserts the exact render dimensions. The game
+build still has its normal adaptive policy. A changed minifier may require
+updating the test matcher.
+
+Ridge, P20, 19 AI, chase camera, 1120 × 630 throughout. 12 warm-up frames
+and 48 measured frames per case. Baseline d46a0fa with the new harness.
+
+| Profiled case | FPS before → after | p95 ms before → after | Calls before → after |
+|---|---:|---:|---:|
+| Dry paused | 20 → 41.1 | 70 → 50 | 306 → 282 |
+| Dry accelerating | 8.9 → 8.7 | 333 → 234 | 280 → 332 |
+| Rain paused | 23.2 → 18.7 | 84 → 99 | 406 → 370 |
+| Rain accelerating | 6.8 → 6.0 | 450 → 551 | 515 → 334 |
+
+The uninstrumented draw path after changes recorded 6.2 FPS dry (417 ms p95,
+3/48 frames within 34 ms) and 7.8 FPS wet (234 ms p95, 9/48 within 34 ms)
+under acceleration. There is no evidence yet of sustained 30 FPS or of a
+net improvement in moving FPS. Paused scene triangle counts stayed at
+504780 dry and 606278 wet. Moving views sample different positions and
+nearby car counts. The CPU samples include road projection, vehicle steps,
+active mesh evaluation, animation seeks and intermittent garbage collection.
+The short samples do not isolate GPU time. Next compare replayed poses and
+measure physics catch-up time per frame separately from GPU submission.

@@ -282,7 +282,7 @@ export class Car {
     if(this.fuel!==null)this.fuel=Math.max(0,this.fuel-dt*(.00035+v*(.00011+.00025*throttle)))
     const thrust=this.cut||spinRPM>=15000?0:throttle*torque(this.rpm)*drive(this.gear)*.94/.36
     const coast=(1-throttle)*Math.min(4,drive(this.gear)*.126)
-    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,thrust*(1-this.engine*this.mechanical*.65)/(800+(this.fuel??0)),braking)
+    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,thrust*(1-this.engine*this.mechanical*.65)/(800+(this.fuel??0)),braking,surface.distance)
     this.speed=Math.max(0,v+dt*(accel-.00085*v*v-resistance-coast))
     degrade(this,dt,v,lateral,braking,throttle,Math.abs(surface.offset),surface.apron&&surface.offset>0?surface.right:surface.width)
     if(this.checkFailure())return

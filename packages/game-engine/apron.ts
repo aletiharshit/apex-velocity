@@ -1,4 +1,4 @@
-import {Color3,LoadAssetContainerAsync,MeshBuilder as B,PBRMaterial,Scene,TransformNode} from '@babylonjs/core'
+import {Color3,Frustum,Matrix,Mesh,LoadAssetContainerAsync,MeshBuilder as B,PBRMaterial,Scene,TransformNode} from '@babylonjs/core'
 import type {Circuit} from '../track-system/index.ts'
 import {approach,workEnd,type Car} from '../vehicle-physics/index.ts'
 import {paints} from '../networking/protocol.ts'
@@ -32,10 +32,12 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
  const [gun,hands]=await Promise.all(['Operator','Handler'].map(role=>LoadAssetContainerAsync('/models/Ready'+role+'.glb',s)))
  const dark=new PBRMaterial('Equipment',s)
  dark.albedoColor.set(.024,.027,.035);dark.metallic=.48
+ const planes=Frustum.GetPlanes(Matrix.Identity())
+ const viewProjection=Matrix.Identity()
  const ready=Array.from({length:19},(_,i)=>approachPath(i,0))
  const teams=layout.pit.portals.map((p,j)=>{
    const root=new TransformNode('Team '+j,s)
-   root.parent=track;root.position.set(p.x,p.y+.02,p.z);root.rotation.y=Math.atan2(p.tx,p.tz)
+   root.parent=track
    const gate=new TransformNode('Service approach',s);gate.parent=root
    const yellow=new PBRMaterial('Amber field',s)
    yellow.emissiveColor.set(.98,.66,.012);yellow.albedoColor.setAll(0);yellow.backFaceCulling=false
@@ -88,6 +90,14 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
    panel(root,led,3.95,3.08,0,.09,.065,10.6)
    panel(root,dark,3.89,2.17,1.75,.11,.96,1.74)
    for(let line=0;line<6;line++)panel(root,line%3?led:suit,3.81,1.88+.118*line,1.76,.01,.034,1.39-.19*(line%3))
+   // Bake only fixed equipment in team-local space. Signs, animated
+   // portal layers and people must retain their own transforms.
+   for(const material of [led,dark,suit]){
+     const parts=root.getChildMeshes(true).filter((m):m is Mesh=>m instanceof Mesh&&m.material===material)
+     if(parts.length>1)Mesh.MergeMeshes(parts,true,true)!.parent=root
+   }
+   root.position.set(p.x,p.y+.02,p.z)
+   root.rotation.y=Math.atan2(p.tx,p.tz)
    const crew=new TransformNode('Apron staff',s);crew.parent=root
    const people=Array.from({length:19},(_,i)=>{
      const group=new TransformNode('Operator '+i,s);group.parent=crew
@@ -98,6 +108,9 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
      return {group,clip}
    })
 
+   // A conservative sphere encloses the waiting line and all tools.
+   const centre=root.position
+   const lastIdle=new Float64Array(people.length).fill(-1)
    return (car:Car,others:Rival[],now:number,menu:boolean,detail:number)=>{
      const local=Math.max(0,car.slot)===j
      const visitor=local&&car.service>=0?car:others.find(r=>r.slot===j&&(r.service??-1)>=0)
@@ -118,16 +131,22 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
      yellow.alpha=visibility*((local?.14:.036)+.006*Math.sin(now*3))
      edge.alpha=visibility*(local?.84+.045*Math.cos(now*3):.28)
      for(const [i,g] of glints.entries())g.position.y=.07+(i*.39+now*.68)%2.16
-     crew.setEnabled(distance<94)
-     if(distance>=94)return
+     const visible=distance<94&&(t>=0||planes.every(plane=>plane.dotCoordinate(centre)>=-14))
+     crew.setEnabled(visible)
+     if(!visible)return
      const clearAt=workEnd(!!visitor?.repair,visitor?.unplanned)
      const back=t>=clearAt
      const age=back?Math.max(0,approach-(t-clearAt)):t
      const moving=age>0
      const u=smooth(age/(approach-.36))
      const settling=smooth((age-approach+.36)/.36)
-     const clock=distance>43?Math.floor(now*6)/6:now
      for(const [i,{group,clip}] of people.entries()){
+       // Phase the existing distant 6 Hz idle updates across the team.
+       // Never sample active work or nearby crew at a reduced cadence.
+       const phase=((i*11+j*7)%19)/19
+       const clock=distance>43?(Math.floor(now*6+phase)-phase)/6:now
+       if(t<0&&clock===lastIdle[i])continue
+       lastIdle[i]=t<0?clock:-1
        const kneel=i<12&&i%3===0?settling:0
        const wing=i>=17
        const full=detail===j&&age>=approach
@@ -148,5 +167,11 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
      }
    }
  })
- return (c:Car,others:Rival[],menu:boolean,detail:number)=>{const now=performance.now()/1000;for(const team of teams)team(c,others,now,menu,detail)}
+ return (c:Car,others:Rival[],menu:boolean,detail:number)=>{
+   const camera=s.activeCamera!
+   camera.getViewMatrix().multiplyToRef(camera.getProjectionMatrix(),viewProjection)
+   Frustum.GetPlanesToRef(viewProjection,planes)
+   const now=performance.now()/1000
+   for(const team of teams)team(c,others,now,menu,detail)
+ }
 }

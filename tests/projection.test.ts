@@ -1,6 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Car} from '../packages/vehicle-physics/index.ts'
+import {contactForces} from '../packages/vehicle-physics/handling.ts'
 import {ridge} from '../packages/track-system/index.ts'
+
+test('interior tyre fast path preserves wheel contacts and combined forces',()=>{
+  const fast=new Car(ridge),reference=new Car(ridge)
+  let inside=0,outside=0
+  for(let i=0;i<ridge.N;i+=23){
+    const s=ridge.segments[i]
+    for(const offset of [0,3,-5,5.37,5.39,-7.8,8,9,12]){
+      for(const car of [fast,reference]){
+        car.x=s.x+offset*s.tz
+        car.z=s.z-offset*s.tx
+        car.index=i
+        car.heading=i*.27+offset
+        car.speed=30
+        car.wet=i%2===1
+      }
+      const d=ridge.project(fast.x,fast.z,i).distance
+      if(d<ridge.asphaltRadius)inside++
+      else outside++
+      assert.deepEqual(contactForces(fast,ridge,1/120,.23,4,2,d),
+        contactForces(reference,ridge,1/120,.23,4,2))
+      assert.deepEqual(fast.wheels,reference.wheels)
+    }
+  }
+  assert.ok(inside&&outside)
+})
 
 test('block culling matches exhaustive projection including ties and wraparound',()=>{
   const {segments,N,project}=ridge

@@ -12,7 +12,9 @@ p.setDefaultTimeout(180000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.on('console',m=>{if(m.type()==='error'&&/shader|webgl|material|texture/i.test(m.text()))errors.push(m.text().slice(0,200))})
-await p.addInitScript(()=>{
+const native=process.argv.includes('--native')
+if(native)await p.addInitScript(()=>{window.counts={calls:0,faces:0}})
+else await p.addInitScript(()=>{
  const proto=WebGL2RenderingContext.prototype
  window.counts={calls:0,faces:0}
  for(const method of ['drawElements','drawElementsInstanced','drawArrays','drawArraysInstanced']){
@@ -24,8 +26,21 @@ await p.addInitScript(()=>{
    }
  }
 })
+// Pin adaptive resolution in the intercepted loopback bundle only.
+const fixed=process.argv.includes('--fixed')
+if(fixed)await p.route('**/assets/index-*.js',async route=>{
+ const response=await route.fetch({timeout:120000})
+ const source=await response.text()
+ const adaptive=/(getHardwareScalingLevel\(\),\w+=)\w+<3,/
+ assert.match(source,adaptive)
+ await route.fulfill({response,body:source.replace(adaptive,'$1false,')})
+})
+const profiler=process.argv.includes('--profile')?await p.context().newCDPSession(p):null
+await profiler?.send('Profiler.enable')
 const click=name=>p.getByRole('button',{name,exact:true}).click()
 const measure=async label=>{
+ const profile=profiler&&label.startsWith('moving')
+ if(profile)await profiler.send('Profiler.start')
  const result=await p.evaluate(async()=>{
  const frame=()=>new Promise(requestAnimationFrame)
  for(let i=0;i<12;i++)await frame()
@@ -34,12 +49,23 @@ const measure=async label=>{
  for(let i=0;i<48;i++)times.push(await frame())
  const dt=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
  const c=document.querySelector('canvas')
- return {fps:+(48000/(times[48]-times[0])).toFixed(1),median:Math.round(dt[23]),p95:Math.round(dt[45]),calls:Math.round(counts.calls/48),triangles:Math.round(counts.faces/48),buffer:[c.width,c.height]}
+ return {fps:+(48000/(times[48]-times[0])).toFixed(1),within34ms:dt.filter(t=>t<=34).length,median:Math.round(dt[23]),p95:Math.round(dt[45]),calls:Math.round(counts.calls/48),triangles:Math.round(counts.faces/48),buffer:[c.width,c.height]}
  })
+ if(native){Reflect.deleteProperty(result,'calls');Reflect.deleteProperty(result,'triangles')}
  console.log(tag,label,result)
- assert.ok(result.calls>0)
+ if(fixed)assert.deepEqual(result.buffer,[1120,630])
+ if(profile){
+   const {profile:{nodes}}=await profiler.send('Profiler.stop')
+   console.log(nodes.sort((a,b)=>b.hitCount-a.hitCount).slice(0,12).map(n=>[n.callFrame.functionName,n.callFrame.columnNumber,n.hitCount]))
+ }
+ if(!native)assert.ok(result.calls>0)
 }
 await p.goto(url.origin+'/?webgl')
+console.log('renderer',await p.evaluate(()=>{
+ const gl=document.createElement('canvas').getContext('webgl2')
+ const debug=gl?.getExtension('WEBGL_debug_renderer_info')
+ return debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):'unavailable'
+}))
 for(const sky of ['0','2']){
  await click('Quick Race')
  await p.getByLabel('Number of Opponents').selectOption('19')
