@@ -217,3 +217,22 @@ clients completing a race. The countdown warmup was then checked with
 another Soft pit run and moving WebGL 2 and WebGPU grids. Production
 build passed with the existing large chunk warning. The 30–60 FPS goal
 remains open, particularly in rain and on WebGPU. See PERFORMANCE_REPORT.md.
+
+## 2.0 Phase 2.1 • partial stabilization
+
+Seven persistent graphics choices include Automatic. Two slow windows
+step down and five fast windows step up with a 4.5 s cooldown. Settings
+control resolution, shadows, Ridge mirror size and cadence, spectator rows,
+tree cell distance, rain, spray and distant idle cadence. Near service
+choreography is unchanged. Distant grid instances use current-camera
+culling before matrix work. Rivals share the dynamic livery. Unchanged
+fleet colours and baked crew buffers skip uploads. No new assets, network
+changes or simulation tweaks.
+
+190/190 automated tests passed. Production build passed with a chunk-size
+warning. Desktop WebGPU and emulated touch WebGL 2 browser smoke, both
+wheel rigs, Soft tyre service with audio meter and rejoin, online, authority
+and grid profiling passed. Reviewed grid, release and touch cockpit captures.
+These checks do not cover every layout, physical phone or service animation.
+Five-minute tests in PERFORMANCE_REPORT.md show variable frame pacing.
+Phase 2.1 stays open. No production release.

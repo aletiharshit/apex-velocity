@@ -49,7 +49,7 @@ const root = createRoot(document.querySelector("#root")!);
 let canvas = document.createElement("canvas");
 document.body.prepend(canvas);
 const climates = ["Day", "Sunset", "Heavy rain", "Night",...skies.slice(4)];
-const presets = ["Low", "Medium", "High", "Ultra", "Cinematic"];
+import {presets,preference as graphicsPreference} from '../../packages/game-engine/budget.ts'
 let climate = 0;
 let serviceTime = -1;
 let game: Awaited<ReturnType<typeof create>>,
@@ -58,7 +58,7 @@ let game: Awaited<ReturnType<typeof create>>,
   settings = false,
   cockpit = false,
   auto = localStorage.gears!=="manual",
-  quality = matchMedia("(pointer:coarse)").matches ? 0 : 2,
+  quality = graphicsPreference(localStorage.getItem('avGraphics')),
   error = "",
   acc = 0;
 const held = new Set<string>();
@@ -344,6 +344,7 @@ function render() {
               <button
                 onClick={() => {
                   quality = (quality + 1) % presets.length;
+                  localStorage.setItem('avGraphics',presets[quality]);
                   game.quality(quality);
                   render();
                 }}

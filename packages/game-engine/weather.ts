@@ -84,7 +84,7 @@ export function conditions(
     return {side,spray}
   })
   let last = -1;
-  return (mode: number, speed: number,water=0,cloud=0) => {
+  return (mode: number, speed: number,water=0,cloud=0,density=1) => {
     const rain = water>.01,
       night = mode === 3,
       dusk = mode === 1;
@@ -97,7 +97,7 @@ export function conditions(
         // Fade before the wake reaches the chase camera.
         spray.maxLifeTime=Math.min(.35,3/Math.max(1,speed))
         spray.minLifeTime=spray.maxLifeTime*.56
-        spray.emitRate=Math.min(mobile?95:290,Math.max(0,speed-3)*8)*water
+        spray.emitRate=Math.min(mobile?95:290,Math.max(0,speed-3)*8)*water*density
       }
       (drops.emitter as Vector3)
         .copyFrom(car.position)
@@ -107,8 +107,12 @@ export function conditions(
     if (night)
       lamp.position.copyFrom(car.position).addInPlace(forward.scale(6)).y = 8;
     const state=mode*100000+Math.round(cloud*100)*1000+Math.round(water*100)
+    drops.emitRate=count*2.4*water*density
+    if(drops instanceof GPUParticleSystem){
+      const cap=Math.ceil(count*density)
+      if(drops.activeParticleCount!==cap)drops.activeParticleCount=cap
+    }
     if(last===state)return
-    drops.emitRate=count*2.4*water
     if(last<0||rain!==drops.isStarted()){
     for(const {spray} of wakes)if(rain)spray.start();else spray.stop()
     if (rain) drops.start();

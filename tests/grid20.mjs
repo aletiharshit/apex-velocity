@@ -28,11 +28,12 @@ else await p.addInitScript(()=>{
 })
 // Pin adaptive resolution in the intercepted loopback bundle only.
 const fixed=process.argv.includes('--fixed')
+if(fixed)await p.addInitScript(()=>localStorage.avGraphics='High')
 if(fixed)await p.route('**/assets/index-*.js',async route=>{
  const response=await route.fetch({timeout:120000})
  const source=await response.text()
  const adaptive=/(getHardwareScalingLevel\(\),\w+=)\w+<3,/
- assert.match(source,adaptive)
+ if(!source.includes('avGraphics'))assert.match(source,adaptive)
  let body=source.replace(adaptive,'$1false,')
  if(process.argv.includes('--timings')){
    if(process.argv.includes('--meshes'))body=body.replace(/(\w+)\.render\(\)}}}let /,'window.benchScene=$1;$1.render()}}}let ')

@@ -25,3 +25,13 @@ Public benchmark review via [BrowserGP guide](https://browsergp.com/how-to-play/
 ## 2.0 • Ridge graphics and recovery
 
 Recovery verification is covered by a controlled browser fixture and normal manual collision test. The first Ridge rendering pass targets live wet reflections, asphalt, lighting, spectators, terrain and AV–01 finishes. Next profile the wet pass on a moving 20-car grid with fixed resolution, then author and rebuild both car detail levels in Blender and compare cockpit, wing and brake geometry. Keep Phase 3 gated on graphics and cross-device validation.
+
+## Phase 2.1 gate
+
+Keep Phase 3 on hold. The frame controller, shared rival paint, buffered
+crew poses and 20-car endurance probe are in place. Fixed High reached
+54.0 GL and 59.8 WebGPU dry, but repeated rain runs and adaptive dry
+results varied sharply. Next isolate host load and GPU stalls, investigate
+the lap-six wet standstill, repeat controlled fixed and adaptive tests,
+extend cleanup checks across circuit changes and validate physical mobile
+and dedicated GPU targets before advancing. See PERFORMANCE_REPORT.md.

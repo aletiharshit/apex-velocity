@@ -123,14 +123,14 @@ export function wetReflection(
 ) {
   const touch = matchMedia("(pointer:coarse)");
   let mirror: MirrorTexture | undefined;
-  return (wet: number, quality: number) => {
-    if (quality < 2 || wet < 0.015 || touch.matches) {
+  return (wet: number, size: number, interval:number) => {
+    if (!size || wet < 0.015 || touch.matches) {
       if (mirror && road.reflectionTexture === mirror)
         road.reflectionTexture = null;
       return;
     }
     if (!mirror) {
-      mirror = new MirrorTexture("Wet Ridge", 512, scene, true);
+      mirror = new MirrorTexture("Wet Ridge", size, scene, false);
       mirror.mirrorPlane = new Plane(0, -1, 0, 0.025);
       mirror.renderParticles = false;
       mirror.renderSprites = false;
@@ -148,7 +148,7 @@ export function wetReflection(
       if (sky) mirror.renderList.push(sky);
       mirror.blurKernel = 5;
     }
-    const interval=quality===2?2:1;
+    if(mirror.getSize().width!==size)mirror.resize(size)
     if(mirror.refreshRate!==interval)mirror.refreshRate=interval;
     mirror.level = 0.68 + 0.25 * wet;
     if (road.reflectionTexture !== mirror) road.reflectionTexture = mirror;

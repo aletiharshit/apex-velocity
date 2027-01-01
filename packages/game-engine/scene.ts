@@ -1,3 +1,4 @@
+import {FrameBudget} from './budget.ts'
 import {grandstand,wetReflection} from './ridge.ts'
 import {incidents} from "./incident.ts"
 import {apron} from './apron.ts'
@@ -165,7 +166,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     return panel;
   }
   sign("A P E X", 1.16, 0.127, 0, 0.873, -2.455, car);
-  for(const [dist,title] of [[0,"PIT  â€º"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
+  for(const [dist,title] of [[0,"PIT  Ã¢â‚¬Âº"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
     const p=segments[layout.pit.at.findIndex(d=>d>=dist)]
     const offset=layout.pit.outer(dist)-.35
     sign(title,1.95,.88,p.x+p.tz*offset,p.y+1.85,p.z-p.tx*offset,track)
@@ -470,7 +471,18 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       mesh.freezeWorldMatrix()
   }
   const reflection=layout.id==="ridge"?wetReflection(s,track,asphalt,car):undefined
-  let detail=0,reflectionBudget=true
+  const mobile=matchMedia('(pointer:coarse)').matches
+  let budget=new FrameBudget(0,mobile)
+  const groves=track.getChildMeshes().filter(m=>m.name==='grove')
+  const crowd=track.getChildMeshes().find(m=>m.material?.name==='Ridge spectators'&&m.getTotalIndices()===72)
+  function applyBudget(){
+    const b=budget.current
+    e.setHardwareScalingLevel(b.scale)
+    s.shadowsEnabled=b.shadow>0
+    if(b.shadow&&shadows.mapSize!==b.shadow)shadows.mapSize=b.shadow
+    if(crowd?.subMeshes.length===1)crowd.subMeshes[0].indexCount=b.rows*6
+    e.resize()
+  }
   const sky = new Color4(0.48, 0.74, 0.95, 1),
     storm=new Color4(.41,.48,.56,1),
     night = new Color4(0.065, 0.068, 0.08, 1);
@@ -487,27 +499,14 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
   let showing=false,releaseTime=0,lastStops=0
   const animateService = await service(s, car, shadows);
   const weather = conditions(s, car, sun, asphalt);
-  let adaptive = false,
-    baseScale = 1,
-    frames = 0,
-    elapsed = 0;
   return {
     e,
     incident:await incidents(s,layout,shadows),
     grid:(...args:Parameters<typeof rivals>)=>{guests=args[0];remote=rivals(...args)},
     backend: e instanceof WebGPUEngine ? "WebGPU" : "WebGL 2",
     quality(level: number) {
-      detail=level
-      reflectionBudget=true
-      e.setHardwareScalingLevel(
-        [1.45, 1.15, 1 / Math.min(devicePixelRatio, 1.5), 0.8, 0.65][level],
-      );
-      baseScale = e.getHardwareScalingLevel();
-      adaptive = level < 3;
-      elapsed = frames = 0;
-      s.shadowsEnabled = level > 0;
-      shadows.mapSize = [512, 512, 1024, 2048, 4096][level];
-      e.resize();
+      budget=new FrameBudget(level,mobile)
+      applyBudget()
     },
     draw(c: Car, menu: boolean, cockpit: boolean, mode = 0, serviceTime = -1,rear=false,serviceCam=true,view=0,guidance=true,hour=mode===1||mode===3?mode:0,seconds=0,studio?:{zoom:number,angle:number}) {
       const opacity=!menu&&c.ghost>0?.55:1
@@ -530,11 +529,11 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       car.rotation.x=menu?0:surface.pitch
       car.position.set(menu?0:c.x,base,menu?0:c.z);
       car.rotation.y = menu ? 0 : c.heading;
-      weather(menu ? 0 : mode, c.speed,rain,cloud);
+      weather(menu ? 0 : mode, c.speed,rain,cloud,budget.current.rain);
       sun.position
         .copyFrom(car.position)
         .subtractInPlace(sun.direction.scale(20));
-      reflection?.(menu?0:rain,reflectionBudget?detail:0)
+      reflection?.(menu?0:rain,budget.current.mirror,budget.current.interval)
       const servicing=!menu&&c.service>=0
       const cinematic=servicing&&serviceCam
       updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu,!menu&&!cockpit&&!rear&&!cinematic&&view===0);
@@ -618,26 +617,13 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
         cam.position.set(p.x-10*p.tz,p.y+(view===2?6:2),p.z+10*p.tx)
         cam.fov=view===2?.95:.72;cam.setTarget(car.position.add(new V(0,.5,0)))
       }
-      waiting(c,guests,menu,c.service>=0?Math.max(0,c.slot):remote?.slot??-1)
-      if (adaptive && !menu) {
-        elapsed += Math.min(150, e.getDeltaTime());
-        if (++frames >= 90) {
-          const avg = elapsed / frames,
-            current = e.getHardwareScalingLevel();
-          // Shed the second scene pass before reducing resolution further.
-          // Hysteresis prevents material recompilation near the frame budget.
-          if(avg>37)reflectionBudget=false
-          else if(avg<21&&current<=baseScale+.001)reflectionBudget=true
-          const next =
-            avg > 37
-              ? Math.min(baseScale * 1.35, current + 0.1)
-              : avg < 23
-                ? Math.max(baseScale, current - 0.1)
-                : current;
-          if (Math.abs(current - next) > 0.001) e.setHardwareScalingLevel(next);
-          elapsed = frames = 0;
-        }
+      waiting(c,guests,menu,c.service>=0?Math.max(0,c.slot):remote?.slot??-1,budget.current.idle)
+      if(!menu&&c.started&&!servicing&&budget.sample(e.getDeltaTime(),rain>.01))applyBudget()
+      for(const grove of groves){
+        const sphere=grove.getBoundingInfo().boundingSphere
+        grove.setEnabled(V.DistanceSquared(cam.position,sphere.centerWorld)<(budget.current.trees+sphere.radiusWorld)**2)
       }
+      rivals.submit(cam)
       s.render();
     },
   };

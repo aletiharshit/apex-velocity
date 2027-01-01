@@ -84,11 +84,16 @@ function batch(car:TransformNode,name:string,geo:VertexData,capacity:number,tint
  const matrices=new Float32Array(capacity*16),colors=new Float32Array(capacity*4)
  mesh.thinInstanceSetBuffer('matrix',matrices,16,false)
  if(tinted)mesh.thinInstanceSetBuffer('color',colors,4,false)
- let count=0
+ let count=0,dirty=false
  return {
   add(world:Matrix,color?:Color3){
    world.copyToArray(matrices,count*16)
-   if(color){color.toArray(colors,count*4);colors[count*4+3]=1}
+   if(color){
+    const offset=count*4
+    if(colors[offset]!==Math.fround(color.r)||colors[offset+1]!==Math.fround(color.g)||colors[offset+2]!==Math.fround(color.b)||colors[offset+3]!==1){
+     color.toArray(colors,offset);colors[offset+3]=1;dirty=true
+    }
+   }
    count++
   },
   flush(){
@@ -96,14 +101,15 @@ function batch(car:TransformNode,name:string,geo:VertexData,capacity:number,tint
    if(count){
     mesh.thinInstanceCount=count
     mesh.thinInstanceBufferUpdated('matrix')
-    if(tinted)mesh.thinInstanceBufferUpdated('color')
-    mesh.thinInstanceRefreshBoundingInfo(false)
+    if(tinted&&dirty){mesh.thinInstanceBufferUpdated('color');dirty=false}
+    mesh.alwaysSelectAsActiveMesh=true
    }
    count=0
   }
  }
 }
 
+import {Frustum,type Camera} from '@babylonjs/core'
 export function fleet(car:TransformNode){
  const body=batch(car,'Fleet paint',shell(car,true),32,true)
  const trim=batch(car,'Fleet carbon',shell(car,false),32,false)
@@ -113,8 +119,28 @@ export function fleet(car:TransformNode){
  const bands=['#ec2138','#ffda35','#ffffff','#37d57d','#46a1ff'].map(s=>Color3.FromHexString(s).toLinearSpace())
  const local=Matrix.Identity(),world=Matrix.Identity(),wheel=Matrix.Identity()
  const rotation=Quaternion.Identity(),translation=Vector3.Zero(),scale=Vector3.One()
+ const planes=Frustum.GetPlanes(Matrix.Identity()),vp=Matrix.Identity()
+ const pending:{p:Rival,x:number,y:number,z:number,pitch:number,heading:number}[]=[]
+ let count=0
  return {
   draw(p:Rival,x:number,y:number,z:number,pitch:number,heading:number){
+   const slot=pending[count]??={p,x,y,z,pitch,heading}
+   slot.p=p;slot.x=x;slot.y=y;slot.z=z;slot.pitch=pitch;slot.heading=heading
+   count++
+  },
+  flush(camera:Camera){
+   camera.getViewMatrix().multiplyToRef(camera.getProjectionMatrix(),vp)
+   Frustum.GetPlanesToRef(vp,planes)
+   // Cull before composing the five matrices per distant car.
+   cars:for(let i=0;i<count;i++){
+    const {p,x,y,z,pitch,heading}=pending[i]
+    for(const plane of planes)if(plane.normal.x*x+plane.normal.y*y+plane.normal.z*z+plane.d < -4)continue cars
+    this.submit(p,x,y,z,pitch,heading)
+   }
+   count=0
+   body.flush();trim.flush();rubber.flush();sidewall.flush()
+  },
+  submit(p:Rival,x:number,y:number,z:number,pitch:number,heading:number){
    Quaternion.RotationYawPitchRollToRef(heading,pitch,0,rotation)
    scale.setAll(1)
    Matrix.ComposeToRef(scale,rotation,translation.set(x,y,z),world)
@@ -132,6 +158,6 @@ export function fleet(car:TransformNode){
     rubber.add(wheel);sidewall.add(wheel,bands[p.compound??1])
    }
   },
-  flush(){body.flush();trim.flush();rubber.flush();sidewall.flush()}
+
  }
 }

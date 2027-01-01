@@ -55,7 +55,8 @@ try {
     }
     await click("Settings");
     if (mobile) {
-      for (let i = 0; i < 5; i++) await click(/Graphics/);
+      for (let i = 0; i < 7; i++) await click(/Graphics/);
+      await page.getByRole('button',{name:/Graphics.*Automatic/}).waitFor();
     }
     await click("Back");
     await click(/Start time trial/);

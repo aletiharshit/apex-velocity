@@ -2,7 +2,7 @@ import {fleet} from './fleet.ts'
 import {approach,workEnd} from '../vehicle-physics/index.ts'
 import {approachPath} from './apron.ts'
 import {handoff,wheelTravel,servicePose} from './service.ts'
-import {TransformNode,PBRMaterial,Color3} from '@babylonjs/core'
+import {TransformNode,PBRMaterial,Color3,SerializationHelper} from '@babylonjs/core'
 import type {Circuit} from '../track-system/index.ts'
 import {paints} from '../networking/protocol.ts'
 export type Rival={wheels?:{roll:number,load:number}[],rack?:number,leftAngle?:number,rightAngle?:number,rpm?:number,gear?:number,speed?:number,throttle?:number,braking?:number,retired?:boolean,event?:number,impact?:number,unplanned?:boolean,ghost?:number,slot?:number,id:string,x:number,z:number,index:number,heading:number,color:number,spin:number,steer:number,compound?:number,request?:number,service?:number,repair?:boolean}
@@ -19,7 +19,7 @@ export function grid(car:TransformNode,layout:Circuit){
    if(pool.length<3){rig.root.setEnabled(false);pool.push(rig)}
    else{rig.root.dispose();rig.paint.dispose()}
  }
- return (others:Rival[],color=0,viewer:{x:number,z:number}=car.position)=>{
+ const update=(others:Rival[],color=0,viewer:{x:number,z:number}=car.position)=>{
  const k=1-Math.exp(-car.getScene().getEngine().getDeltaTime()*.025)
  for(const id of poses.keys())if(!others.some(p=>p.id===id))poses.delete(id)
  let closest=65,remote:{root:TransformNode,time:number,slot:number}|undefined
@@ -48,7 +48,11 @@ export function grid(car:TransformNode,layout:Circuit){
  }
  if(!v){
  const root=car.clone('guest-'+p.id,null)!
- const paint=red.clone('paint-'+p.id)!
+ // A material clone also clones the 2048x1024 dynamic livery. Reuse
+ // that scene-owned texture and keep each rival's paint tint independent.
+ const paint=SerializationHelper.Instanciate(()=>new PBRMaterial('paint-'+p.id,car.getScene()),red)
+ red.clearCoat.copyTo(paint.clearCoat)
+ paint.name=paint.id='paint-'+p.id
  for(const m of root.getChildMeshes())if(m.material===red)m.material=paint
  v={root,paint,parts:root.getChildTransformNodes().filter(n=>
    /(?:Replacement|(?:Wheel|Suspension|Wet|Slick)[FR][LR]|HubF[LR]|Yoke|Driver)$/.test(n.name))}
@@ -102,7 +106,8 @@ export function grid(car:TransformNode,layout:Circuit){
  if(node.name.endsWith('Driver'))node.setEnabled(true)
  }
  }
- distant?.flush()
+
  return remote
  }
+ return Object.assign(update,{submit:(camera:import('@babylonjs/core').Camera)=>distant?.flush(camera)})
 }

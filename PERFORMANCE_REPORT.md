@@ -122,3 +122,95 @@ dry grid fell from 897 to 642 with the shared crew batches. Visible crew
 geometry can still exceed 600k triangles. Follow-up needs long controlled
 replays and separate GPU timings for reflections, skinning and shadows.
 Physical mobile performance and sustained laps remain unverified.
+
+## Phase 2.1 • five-minute Ridge sessions
+
+Intel Iris Xe (ANGLE D3D11 for GL), Windows, headless installed Chrome,
+1120 × 630 viewport, afternoon, Quick Race P20/20, 15 laps, default tyres.
+GL = WebGL 2. GPU = WebGPU. Each row covers 300 seconds starting at
+speed >2 m/s. A loopback-only bundle probe substitutes the same AI pilot
+for player inputs, adding a twentieth AI decision. No physics changes.
+This is live traffic, not deterministic playback. Wet means heavy rain.
+An asterisk denotes a fresh wet start. Other wet runs follow dry on the
+same page. Compare slow sample counts (roughly one sample per second
+below 5 km/h, including stops) before comparing different views of traffic.
+
+| Run | FPS | 1% low | Median ms | P95 ms | P99 ms | Peak JS MiB | Slow samples | FPS by minute |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| b887dad GL dry | 53.9 | 25.3 | 17.9 | 23.4 | 26.7 | 183 | 0 | unlogged |
+| b887dad GPU dry | 59.8 | 36.6 | 16.7 | 19.1 | 20.3 | 179 | 0 | 59.1 / 60 / 60 / 60 / 60 |
+| b887dad GL wet* | 46.9 | 10.4 | 19 | 37.4 | 76.4 | 227 | 71 | 54.5 / 54.6 / 38.7 / 46.8 / 39.8 |
+| b887dad GPU wet* | 53 | 7.8 | 17.8 | 26.1 | 67.8 | 248 | 67 | 32.7 / 60 / 60 / 56.8 / 55.5 |
+| High GL dry | 54 | 31.3 | 18 | 23.5 | 26.6 | 182 | 0 | 52.6 / 54.4 / 54.6 / 55 / 53.4 |
+| High GL wet | 36.3 | 6.2 | 20.3 | 71.6 | 101.2 | 212 | 8 | 47.5 / 23.9 / 27.4 / 31.2 / 51.4 |
+| High GPU dry | 59.8 | 36.8 | 16.7 | 18.9 | 20.4 | 178 | 0 | 59.2 / 60 / 60 / 60 / 60 |
+| High GPU wet | 59.7 | 29.8 | 16.6 | 22.5 | 24.4 | 223 | 8 | 59.6 / 60 / 59.9 / 60 / 58.9 |
+| High GL wet* | 46.2 | 8.5 | 19.7 | 37.9 | 65.5 | 230 | 68 | 39.3 / 54.4 / 49.1 / 44.3 / 44.3 |
+| High GPU wet* | 29.2 | 5 | 26 | 80 | 113.5 | 238 | 63 | 31.4 / 28.8 / 36.1 / 20.3 / 29.6 |
+| Performance GL dry | 47 | 11 | 17.3 | 44.5 | 72.4 | 170 | 0 | 55.9 / 59.9 / 50.7 / 40 / 28.9 |
+| Performance GL wet | 38.2 | 8.2 | 20.7 | 52.5 | 74 | 208 | 8 | 35 / 38.6 / 40.9 / 39.4 / 37 |
+| Automatic GL dry | 22.5 | 4.9 | 37.9 | 88.5 | 121.3 | 191 | 0 | 30.6 / 22.4 / 20.8 / 18.8 / 20.1 |
+| Automatic GL wet | 36.7 | 7.3 | 19.4 | 58.9 | 85.4 | 221 | 8 | 28.3 / 33.8 / 36.9 / 33.2 / 51.2 |
+| Automatic GL dry repeat | 50.4 | 11.3 | 18.2 | 25.9 | 61.7 | 191 | 0 | 50.1 / 52.1 / 53.1 / 55.1 / 41.7 |
+
+1% low is 1000 divided by mean time of slowest 1% of frames. Fixed runs
+pin the actual buffer at 1120 × 630 including Performance (normally
+772 × 434 here). Automatic ranged from 1120 × 630 to 772 × 434.
+The older 241f11b results above are short moving-grid windows only.
+The initial five-lap attempt finished early. Excluded an early wet GL
+sample including countdown, a suspended baseline GPU run and a second
+Automatic rain attempt with a 6.7 s frame gap. That stall matters even
+though the interrupted run is unsuitable for comparison. The probe now
+clears stale driver references and rejects gaps over five seconds.
+
+### Evidence and limitations
+
+- On High, menu/grid times in ms were GL 5500/1227 (wet grid 861),
+  GPU 3198/1117 (wet grid 510). These include browser and test overhead.
+  The short GL instrumented follow samples measured 245 draws / 486,335
+  triangles dry versus 318 / 561,726 wet. CPU samples include material
+  binding, visibility evaluation and render preparation. No single hot
+  function explains the worst stalls.
+- GL High mean CPU callback ms dry/wet were 6.5/16.8 including draw
+  5.7/14.0 and simulation 0.5/2.3 (pilot plus vehicle steps 0.3/1.7).
+  GPU High callback 8.3/8.3, draw 7.4/7.3 and simulation 0.6/0.6.
+  Animation observer spans averaged 0.22/0.46 ms GL, 0.27/0.28 ms GPU,
+  excluding manual rig updates. Shader-start notifications were 6/7 GL
+  and 9/10 GPU during these runs. These are not compile durations.
+- Profiled GL Performance sampled GPU time averaged 10.7/14.0 ms with
+  outliers up to 421/849 ms. CPU and GPU overlap. Performance peaked
+  at 2,670 active particles wet vs 6,974 on High GL. Wet High GL held
+  86 scene textures even as per-minute FPS fell and recovered. Dry GL
+  b887dad grew from 86 to 90 textures, High held 85. Mesh counts change
+  as full rigs enter and leave range. Heap peaks are one-second samples,
+  not GPU memory. Host responsiveness also varied. Thermal throttling,
+  GC pause attribution, VRAM, input latency and GPU pass timings remain
+  unproven. Do not infer a universal backend win or a sustained pass.
+- The Ridge pass is a planar reflection with HDR fallback. There are no
+  separate SSR, volumetric cloud, puddle or cockpit droplet passes to
+  downsample. Fog remains analytic. No new compute requirement. Existing
+  GPU rain with CPU fallback, pooled spray, vehicle LOD and shader warmup
+  remain. This pass did not change AI, spatial collision logic, audio,
+  circuit streaming or the 120 Hz physics loop.
+
+### Reproduction
+
+Use the built loopback server with AV_RECORDS=:memory: and GAME_URL
+pointing to its 127.0.0.1 origin. Run `node tests/endurance.mjs --fixed`
+for High on both backends, omit --fixed for Automatic. Options include
+--gl, --gpu, --wet, --capture, --fixed --performance, --profile for timer
+queries where available and --repeat --memory for menu GC checks between
+races. SECONDS_PER_CASE defaults to 300. Keep browser jobs sequential.
+Check the actual backend label for fallback. Probe patterns depend on
+the built loop shape. No benchmark globals ship in the client.
+
+### Restart checks and decision
+
+Four 20 s Automatic GL races (dry, wet, dry, wet) on one page ended with
+874 meshes each. Menu JS heap after forced GC was 118/129/131/133 MiB,
+scene textures 85/86/86/86 and engine cache 83/85/85/85. This suggests
+bounded texture reuse across these restarts, not proof of leak freedom.
+Fresh wet comparisons show no consistent speedup. WebGPU averaged
+29.2 FPS in the fresh wet run versus 59.7 after dry. Repeat on a controlled
+host with OS and GPU tracing. Physical mobile and discrete GPU targets
+have not been validated.

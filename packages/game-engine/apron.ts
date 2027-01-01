@@ -65,15 +65,22 @@ function crewBatch(s:Scene,container:AssetContainer,crew:TransformNode,suit:PBRM
    mesh.thinInstanceSetBuffer('bakedVertexAnimationSettingsInstanced',frames,4,false)
    mesh.setEnabled(false)
  }
- let count=0
+ let count=0,previous=0,poseDirty=false,frameDirty=false
  return {
    add(x:number,z:number,yaw:number,frame:number){
      Matrix.RotationYToRef(yaw,local)
      local.setTranslationFromFloats(x,0,z)
      basis.multiplyToRef(local,temp)
      temp.multiplyToRef(inverse,local)
-     local.copyToArray(matrices,count*16)
-     frames[count*4]=frames[count*4+1]=Math.round(frame*samples/5)
+     // Keep idle instance buffers until a visible pose or sample changes.
+     const offset=count*16
+     for(let k=0;!poseDirty&&k<16;k++)poseDirty=matrices[offset+k]!==local.m[k]
+     if(poseDirty)local.copyToArray(matrices,offset)
+     const sample=Math.round(frame*samples/5)
+     if(frames[count*4]!==sample){
+       frameDirty=true
+       frames[count*4]=frames[count*4+1]=sample
+     }
      count++
    },
    flush(){
@@ -81,10 +88,12 @@ function crewBatch(s:Scene,container:AssetContainer,crew:TransformNode,suit:PBRM
        mesh.setEnabled(count>0)
        if(!count)continue
        mesh.thinInstanceCount=count
-       mesh.thinInstanceBufferUpdated('matrix')
-       mesh.thinInstanceBufferUpdated('bakedVertexAnimationSettingsInstanced')
-       mesh.thinInstanceRefreshBoundingInfo(false)
+       if(poseDirty)mesh.thinInstanceBufferUpdated('matrix')
+       if(frameDirty)mesh.thinInstanceBufferUpdated('bakedVertexAnimationSettingsInstanced')
+       if(poseDirty||count!==previous)mesh.thinInstanceRefreshBoundingInfo(false)
      }
+     previous=count
+     poseDirty=frameDirty=false
      count=0
    }
  }
@@ -186,7 +195,7 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
    // A conservative sphere encloses the waiting line and all tools.
    const centre=root.position
    const lastIdle=new Float64Array(people.length).fill(-1)
-   return (car:Car,others:Rival[],now:number,menu:boolean,detail:number)=>{
+   return (car:Car,others:Rival[],now:number,menu:boolean,detail:number,idleHz:number)=>{
      const local=Math.max(0,car.slot)===j
      const visitor=local&&car.service>=0?car:others.find(r=>r.slot===j&&(r.service??-1)>=0)
      const t=visitor?.service??-1
@@ -228,8 +237,8 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
        }
        // Phase the existing distant 6 Hz idle updates across the team.
        // Never sample active work or nearby crew at a reduced cadence.
-       const phase=((i*11+j*7)%19)/19
-       const clock=distance>43?(Math.floor(now*6+phase)-phase)/6:now
+       const phase=(j*7%19)/19
+       const clock=distance>43?(Math.floor(now*idleHz+phase)-phase)/idleHz:now
        if(!bake&&t<0&&clock===lastIdle[i])continue
        lastIdle[i]=t<0?clock:-1
        const kneel=i<12&&i%3===0?settling:0
@@ -255,7 +264,7 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
      handlers?.flush()
    }
  })
- return (c:Car,others:Rival[],menu:boolean,detail:number)=>{
+ return (c:Car,others:Rival[],menu:boolean,detail:number,idleHz:number)=>{
    if(!menu&&!c.started&&warmup.length){
      // Issue a small number of requests per countdown frame. A pending
      // shader can finish asynchronously through normal Babylon loading.
@@ -265,6 +274,6 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
    camera.getViewMatrix().multiplyToRef(camera.getProjectionMatrix(),viewProjection)
    Frustum.GetPlanesToRef(viewProjection,planes)
    const now=performance.now()/1000
-   for(const team of teams)team(c,others,now,menu,detail)
+   for(const team of teams)team(c,others,now,menu,detail,idleHz)
  }
 }
