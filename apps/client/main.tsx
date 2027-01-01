@@ -7,6 +7,8 @@ let quick:RaceConfig|undefined,hour=0
 import {savedLaps} from "./Distance"
 import {Route} from './Circuits'
 import {Tyres,PitSettings,prefsPit} from "./Tyres"
+import {Strategy,loadSetup} from './Engineering'
+import {forecastRain} from '../../packages/vehicle-physics/environment.ts'
 import {health,pressure} from "../../packages/vehicle-physics/tyres.ts"
 let watching=false,stats=false,watchIndex=0,angle=0
 import {Control,configure,rules,type Rules} from "../../packages/vehicle-physics/control.ts"
@@ -106,7 +108,8 @@ function restart() {
  field.forEach((c,i)=>{
    if(quick)gridSlot(c,active,i)
    else if(i){const n=active.N-i*5,p=active.segments[n];c.x=p.x;c.z=p.z;c.index=n;c.heading=Math.atan2(p.tx,p.tz)}
-   if(quick?.fuel)c.fuel=1+active.length*laps*.00037
+   if(c===car)c.setup=loadSetup(active.id)
+   if(quick?.fuel)c.fuel=(1+active.length*laps*.00037)*(c===car?quick.fuelPercent/100:1)
    configure(c,sim);c.autoLimit=prefsPit.autoLimit;roadWeather(c,rain,hour,cloud)
    c.compound=c===car&&quick?quick.compound:fitForRain(rain)
  })
@@ -194,7 +197,8 @@ function render() {
   const menu = mode === "menu";
   const myResult=net.frame?.cars.find(v=>v.id===net.self?.id)
   const open=mode==="drive"&&!car.retired&&(net.online?!!net.frame?.cars.find(c=>c.id===net.self?.id)?.choosing:car.choosing)
-  const suggested=car.wet?fitForRain(car.water):laps-car.lap>4?2:0
+  const expected=open?forecastRain(climate,net.frame?.elapsed??total):0
+  const suggested=expected>.12?fitForRain(expected):car.wet?fitForRain(car.water):laps-car.lap>4?2:0
   if(open&&!strategy){tyre=suggested;fix=car.damage>.2;held.clear();clearTouch()}
   strategy=open
   const signal=net.frame?.control??director.snapshot()
@@ -249,6 +253,7 @@ function render() {
         {(net.frame?.phase==="countdown"||lights>0)&&<div className="lights">{[1,2,3,4,5].map(i=><i key={i} style={{background:i<=6-Math.ceil((net.frame?net.frame.lights/3:lights/360)*5)?"#ff1532":"#29292e"}}/>)}<strong>{net.frame?.lights||Math.ceil(lights/120)}</strong></div>}
         <RaceBanner signal={signal} delta={car.delta}/>
         {hudOn&&!!laps&&<Tower track={active} laps={laps} rows={net.online?ranked.map(c=>({car:c,name:name(c.id)||"Guest",me:c.id===net.self?.id,color:net.lobby?.players.find(p=>p.id===c.id)?.color||0,finish:c.finish})):[car,...bots].map((c,i)=>({car:c,name:i?(quick&&i===1?"Team AI":"AI "+i):"You",me:!i,color:i?rivalPaint(i):gridColor,finish:c.lap>laps?c.elapsed+c.penalty:0}))}/>}
+        {hudOn&&!strategy&&car.service<0&&<Strategy c={car} track={active} laps={laps} weather={climate} elapsed={net.frame?.elapsed??total}/>}
         {hudOn&&prefsPit.visible&&<Tyres c={car}/>}
         {car.served&&!car.cancelled&&car.lane>=0&&car.stops>0&&<div className="release">●　GO　 /　 PIT EXIT</div>}
         {car.retired&&<div className="lights">{car.failure} · Coasting</div>}
@@ -312,7 +317,7 @@ function render() {
           {pedal("ArrowDown", "Brake")}
           {pedal("ArrowUp", "GAS")}
         </div>
-        <div className="driveExtras">{car.impactWindow>0&&car.speed<2&&car.recoveryMode!==2&&<button onPointerDown={()=>action("KeyR")}>Reset</button>}<button onPointerDown={()=>action("KeyX")}>{car.gear<=0?"D":"R"}</button><button onPointerDown={()=>action("KeyN")}>N</button><button onPointerDown={()=>action("KeyL")}>L</button></div>
+        <div className="driveExtras">{pedal("KeyO","ERS")}{car.impactWindow>0&&car.speed<2&&car.recoveryMode!==2&&<button onPointerDown={()=>action("KeyR")}>Reset</button>}<button onPointerDown={()=>action("KeyX")}>{car.gear<=0?"D":"R"}</button><button onPointerDown={()=>action("KeyN")}>N</button><button onPointerDown={()=>action("KeyL")}>L</button></div>
         {!auto && (
           <div className="shift">
             <button onPointerDown={() => action("KeyQ")}>−</button>
@@ -320,7 +325,7 @@ function render() {
           </div>
         )}
       </>
-    ) : menu&&!settings&&!error&&game ? <Home backend={game.backend} paint={gridColor} auto={auto} track={entry(active.id)?.name||active.id} best={time(pb(active.id))}
+    ) : menu&&!settings&&!error&&game ? <Home circuitId={active.id} backend={game.backend} paint={gridColor} auto={auto} track={entry(active.id)?.name||active.id} best={time(pb(active.id))}
       save={n=>{localStorage.paint=String(n);gridColor=n;render()}}
       actions={{quick:()=>change("quick"),circuits:()=>change("circuits"),online:()=>change("online"),
       trial:()=>{laps=0;bots=[];restart()},records:()=>{records=true;render()},drill:()=>{serviceTime=0;render()},
@@ -462,9 +467,10 @@ function boot(){return create(canvas,active)
           const [gas,brake]=[
             Math.max(+key("KeyW", "ArrowUp"),pad.throttle,down("ArrowUp"))*prefs.gas,
             Math.max(+key("KeyS", "ArrowDown"),pad.brake,down("ArrowDown"))*prefs.brake]
+          car.boost=!strategy&&(held.has("KeyO")||buttons.has("KeyO")||!!down("KeyO"))
           if(net.online){
             if(!car.retired&&net.frame?.phase==="race"&&net.frame.control.phase!=="Red · Hold"&&!net.frame.cars.find(v=>v.id===net.self?.id)?.finish){
-             if(now-lastInput>=30||net.cmd){net.send('input',{maxLock:prefs.maxLock,ackermann:prefs.ackermann,turnRate:prefs.turnRate,centerRate:prefs.centerRate,speedCurve:prefs.speedCurve,autoLimit:prefsPit.autoLimit,steer,gas,brake,cmd:net.cmd,limiter:car.limiter});net.cmd='';lastInput=now}
+             if(now-lastInput>=30||net.cmd){net.send('input',{boost:car.boost,maxLock:prefs.maxLock,ackermann:prefs.ackermann,turnRate:prefs.turnRate,centerRate:prefs.centerRate,speedCurve:prefs.speedCurve,autoLimit:prefsPit.autoLimit,steer,gas,brake,cmd:net.cmd,limiter:car.limiter});net.cmd='';lastInput=now}
              car.step(steer,gas,brake,auto)
             }
             acc-=dt;continue
@@ -475,7 +481,11 @@ function boot(){return create(canvas,active)
           const running=field.filter(c=>!c.retired).sort((a,b)=>((b.lap-a.lap)*active.N+b.index-a.index)-(b.gate===1&&b.index>active.N*.75?active.N:0)+(a.gate===1&&a.index>active.N*.75?active.N:0))
           const finished=bots.length+1-field.length
           running.forEach((c,i)=>{c.elapsed=total;c.raceRank=i+1+finished})
-          if(climate===7){const {rain,cloud}=atmosphere(7,total);for(const c of field)roadWeather(c,rain,hour,cloud)}
+          if(climate===7){
+            const {rain,cloud}=atmosphere(7,total)
+            if(car.forecast<0||Math.floor(total)!==Math.floor(total-dt))car.forecast=forecastRain(7,total)
+            for(const c of field){roadWeather(c,rain,hour,cloud);c.forecast=car.forecast}
+          }
           traffic(field)
           if(laps)director.update(field,active,sim);else recover(car,active,field)
           if(director.suspended){acc-=dt;continue}

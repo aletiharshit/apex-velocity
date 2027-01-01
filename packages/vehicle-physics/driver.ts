@@ -59,16 +59,22 @@ export function pilot(
   aggression = 0.65,
   raceLaps = Infinity,
 ) {
+  const nextWet=c.forecast
+  const imminent=nextWet>.2&&c.water>.04
+  const hot=Math.max(...c.temp)>116
+  c.boost=false
+  c.saveFuel=c.fuel!==null&&Number.isFinite(raceLaps)&&c.fuel<.18+((raceLaps-c.lap)*layout.length+c.remaining)*.00032
   if (
     c.request < 0 &&
     c.lane < 0 &&
     (Math.max(...c.wear) > (c.lap===raceLaps ? 0.88 : 0.58) ||
       c.damage > 0.4 ||
       Math.max(...c.tyres) > 0.65 ||
+      (imminent && c.compound<3) ||
       (c.wet && c.compound < 3 && (c.water<0||c.water>.22)) ||
       (c.water>=0 && c.tyreMetres>1000 && ((c.water<.06&&c.compound>=3)||(c.water>.8&&c.compound===3))))
   )
-    c.plan(c.wet && (c.water<0||c.water>.12) ? (c.water<0||c.water>.68?4:3) : raceLaps-c.lap<=3 ? 0 : 2, c.damage > 0.4);
+    c.plan(imminent||c.wet && (c.water<0||c.water>.12) ? (c.water<0||c.water>.68||imminent&&nextWet>.68?4:3) : raceLaps-c.lap<=3 ? 0 : 2, c.damage > 0.4);
   c.assist=true
   if (c.lane >= 0) {
     c.step(0, true, false);
@@ -142,6 +148,10 @@ export function pilot(
     ) - c.heading;
   if (c.request >= 0 && c.remaining < 180) speed = Math.min(speed, 24);
   const steer = clamp(Math.sin(angle) * 3.5, -1, 1);
+  // Spend stored energy to pass or on open straights with surplus charge.
+  c.boost=!restricted&&!hot&&!c.saveFuel&&Math.abs(steer)<.19&&speed>c.speed+3&&
+    c.speed>25&&((nearest<36&&nearest>7&&c.battery>320)||c.battery>2600)
+  if(hot)speed*=.97
   c.step(
     steer,
     clamp((speed - c.speed) * 0.7 + 0.22, 0, 1),

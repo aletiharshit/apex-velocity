@@ -44,6 +44,9 @@ export function atmosphere(code: number, seconds: number) {
 export function fitForRain(rain: number) {
   return rain > 0.68 ? 4 : rain > 0.12 ? 3 : 1;
 }
+export function forecastRain(code:number,seconds:number){
+  return atmosphere(code,Math.floor(seconds)+30).rain
+}
 export function roadWeather(c: Car, rain: number, hour = 0, cloud = 0) {
   c.roadTemp = 38 - 18 * rain - (1 - rain) * ([0, 5, 8, 12][hour] + 6 * cloud);
   c.water = rain;

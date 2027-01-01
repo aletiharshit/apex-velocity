@@ -1,7 +1,8 @@
 import {useState,useEffect} from "react"
-const defaults:Record<string,string>={KeyR:'Reset car',KeyW:'Throttle',KeyS:'Brake',KeyA:'Left',KeyD:'Right',KeyQ:'Downshift',KeyE:'Upshift',KeyN:'Neutral',KeyX:'Reverse / drive',KeyL:'80 km/h limiter',KeyC:'Camera',KeyB:'Rear view',KeyV:'Toggle HUD',KeyP:'Pause'}
-const initial={keys:Object.fromEntries(Object.keys(defaults).map(k=>[k,k])),buttons:{KeyR:10,KeyQ:4,KeyE:5,KeyC:3,KeyP:9,KeyB:2,KeyL:0,KeyX:1,KeyN:8} as Record<string,number>,maxLock:32,ackermann:1,steeringRatio:5,turnRate:7,centerRate:9,speedCurve:1,touchGain:1,padGain:1,tiltGain:1,tilt:false,wheel:false,assist:0,dead:.12,sensitivity:1,curve:1.25,gas:1,brake:1,size:1,opacity:.88,margin:4,rumble:true}
+const defaults:Record<string,string>={KeyO:'ERS overtake',KeyR:'Reset car',KeyW:'Throttle',KeyS:'Brake',KeyA:'Left',KeyD:'Right',KeyQ:'Downshift',KeyE:'Upshift',KeyN:'Neutral',KeyX:'Reverse / drive',KeyL:'80 km/h limiter',KeyC:'Camera',KeyB:'Rear view',KeyV:'Toggle HUD',KeyP:'Pause'}
+const initial={keys:Object.fromEntries(Object.keys(defaults).map(k=>[k,k])),buttons:{KeyO:11,KeyR:10,KeyQ:4,KeyE:5,KeyC:3,KeyP:9,KeyB:2,KeyL:0,KeyX:1,KeyN:8} as Record<string,number>,maxLock:32,ackermann:1,steeringRatio:5,turnRate:7,centerRate:9,speedCurve:1,touchGain:1,padGain:1,tiltGain:1,tilt:false,wheel:false,assist:0,dead:.12,sensitivity:1,curve:1.25,gas:1,brake:1,size:1,opacity:.88,margin:4,rumble:true}
 export const prefs:typeof initial={...structuredClone(initial),...JSON.parse(localStorage.controls||'{}')}
+prefs.keys.KeyO??='KeyO';prefs.buttons.KeyO??=11
 prefs.keys.KeyR??='KeyR';prefs.buttons.KeyR??=10
 delete prefs.keys.KeyM;delete prefs.buttons.KeyM
 export const keyName=(value:string)=>Object.keys(prefs.keys).find(k=>prefs.keys[k]===value)||(['Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(value)?value:'')

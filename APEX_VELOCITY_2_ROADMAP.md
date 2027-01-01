@@ -35,3 +35,16 @@ results varied sharply. Next isolate host load and GPU stalls, investigate
 the lap-six wet standstill, repeat controlled fixed and adaptive tests,
 extend cleanup checks across circuit changes and validate physical mobile
 and dedicated GPU targets before advancing. See PERFORMANCE_REPORT.md.
+
+## Combined 3–4 checkpoint and 5–6 handoff
+
+Gameplay systems and regression coverage landed alongside continued
+profiling. Keep wet stutter, physical-device checks, setup validation
+across circuits and visual pit handoff review open for optimization.
+
+For Grand Prix Weekend, reuse RaceConfig and the circuit key. Carry
+valid qualifying times, stable driver IDs and penalties into grid order.
+For Career and World Championship, persist only classified session results
+using unique weekend/session IDs. Test duplicate finishes, DNFs, resume
+and save migrations before enabling season scoring. No career data or
+production database migration is part of this pass.

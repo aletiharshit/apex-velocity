@@ -1,0 +1,10 @@
+.engineering{background:#10141c;color:#fff;border:1px solid #444b58;border-top:3px solid #e91e39;width:min(540px,90vw);max-height:85dvh;overflow:auto;padding:20px;touch-action:pan-y}
+.engineering::backdrop{background:#000b}
+.engineering label{display:grid!important;grid-template-columns:1fr 35% 2em;align-items:center;gap:8px;margin:11px 0;font-size:13px}
+.engineering input{width:100%!important;accent-color:#ed2441;touch-action:none}
+.engineering button,.strategy34 button{font-size:12px;padding:8px;margin:3px;width:auto!important;height:auto!important;border-radius:4px!important}
+.engineering button[aria-pressed=true],.strategy34 button[aria-pressed=true]{background:#be1733}
+.strategy34{position:absolute;bottom:4%;right:3%;z-index:6;background:#0b101be8;color:white;border-left:3px solid #ef2038;font:600 11px/1.5 monospace;pointer-events:auto;padding:8px;max-height:52vh;overflow:auto;touch-action:pan-y}
+.strategy34 summary{cursor:pointer}
+.strategy34 div{padding:5px 0;border-top:1px solid #ffffff24}
+@media(pointer:coarse),(max-width:850px){.strategy34{bottom:auto;top:16%;right:2%;font-size:9px;padding:5px}.strategy34[open]{top:6%}}

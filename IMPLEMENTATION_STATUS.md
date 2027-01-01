@@ -236,3 +236,40 @@ and grid profiling passed. Reviewed grid, release and touch cockpit captures.
 These checks do not cover every layout, physical phone or service animation.
 Five-minute tests in PERFORMANCE_REPORT.md show variable frame pacing.
 Phase 2.1 stays open. No production release.
+
+## 2.0 • combined Phase 3 and 4 gameplay pass
+
+The shared 120 Hz car now computes aligned wakes, axle aero, fuel mass,
+per-wheel thermal grip, brake work, cooling, fade and energy recovery.
+The 4 MJ store has a 4 MJ deployment budget each lap and 120 kW peak.
+Hold O, the ERS touch control or pad button 11 to deploy under throttle
+above 14 m/s outside the pits. Controls are remappable. Braking replenishes
+charge. The server accepts the deployment command and computes the result.
+Four hub-mounted carbon rotors use temperature-driven emission on full rigs.
+
+Garage and Quick Race save seven AV–01 adjustments per circuit with six
+presets. Fuel consumption is optional in Quick Race. Select 70–120% of
+planned fuel and expand the ERS strip to toggle saving. Online uses fixed
+balanced setup and fuel off. There is no refuelling. The strip shows
+brakes, damage, tyre life and a 30-second forecast using the race weather
+curve. Wetness equals rain in this model. Life extrapolates measured wear.
+Pit loss assumes 58 m/s bypass pace, the pit limit and nominal service
+time, excluding traffic and player choice time. AI manages temperature,
+range, deployment and forecast compound choice. Existing service animation,
+audio, tyre failure, steering rack, shift logic and release sequence remain.
+
+Limitations include approximate aero, spring/load and differential models,
+no independent suspension solver or new motion capture, no stochastic
+weather uncertainty or water drainage and no validated hardware rig,
+physical phone, rotor glow visibility or frame-by-frame repair handoff.
+No change to graphics defaults or production configuration.
+
+196 tests passed including six engineering tests. Production build passed
+with Vite's large-chunk warning. Browser smoke, wheel-rig, Soft service
+audio/release/rejoin, online and authority scripts passed against local
+builds. Both authority clients observed ERS on only the requesting car,
+and finished after one stop each. tests/engineering.mjs verified garage
+persistence, fuel controls and charge use in Chrome via keyboard, emulated
+multitouch and simulated Gamepad API. Ridge standing-start Medium laps
+from Beginner to Legendary were 46.550, 42.450, 38.533, 36.942 and
+35.692 s with zero hits. These are game times, not real-world calibration.

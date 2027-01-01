@@ -66,6 +66,7 @@ export const pace = [0, 0.3, 0.7, 0.9, 1.1];
 export type RaceConfig = Setup & {
   paint: number;
   fuel: boolean;
+  fuelPercent:number;
   bots: number;
   hour: number;
   grid: number;
@@ -82,7 +83,7 @@ export function defaults(): RaceConfig {
     laps: 5,
     bots: 19,
     paint: 0,
-    fuel: false,
+    fuel: false,fuelPercent:100,
     weather: 0,
     hour: 0,
     grid: 0,
@@ -111,7 +112,7 @@ export function validate(v: Partial<RaceConfig>): RaceConfig {
   return {
     ...d,
     paint: validPaint(v.paint),
-    fuel: v.fuel === true,
+    fuel: v.fuel === true,fuelPercent:num(v.fuelPercent,120,100,70),
     id,
     bots,
     skill,

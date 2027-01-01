@@ -58,8 +58,11 @@ export function centre(c:Car){
  c.leftAngle=c.rightAngle=c.rack=c.turnYaw=c.steer=c.slip=0
  for(const w of c.wheels)w.driveSlip=w.omega=w.slipAngle=0
 }
+import {thermalGrip,tyreGrip} from './tyres.ts'
+import {brakeGrip} from './systems.ts'
 export function contactForces(c:Car,t:Circuit,dt:number,demand:number,drive:number,braking:number,centreDistance=Infinity){
- const v=c.speed,normal=1.58*(9.81+.003*v*v)*Math.max(.16,c.gripFactor)
+ const v=c.speed,setup=c.setup,grip=1.58*Math.max(.16,tyreGrip(c,false)*c.conditionGrip)
+ const aero=.003*v*v*(1-(setup[2]-35)*.009)*800/(800+(c.fuel??0))
  const sin=Math.sin(c.heading),cos=Math.cos(c.heading)
  let lateral=0,accel=0,resistance=0,slip=0
  for(let i=0;i<4;i++){
@@ -83,12 +86,17 @@ export function contactForces(c:Car,t:Circuit,dt:number,demand:number,drive:numb
    const transfer=Math.max(-.32,Math.min(.32,c.turnYaw*v*.012))
    const pitch=Math.max(-.18,Math.min(.18,c.longAccel*.006))
    w.load=1+(i%2?-transfer:transfer)+(i<2?-pitch:pitch)
-   const scale=w.load**.9
+   const front=i<2
+   const wing=1+(setup[front?0:1]-5)*.045
+   const normal=grip*thermalGrip(c.compound,c.temp[i])*(9.81+aero*wing*(1-c.wake*(front?.32:.16)))
+   const scale=w.load**.9*(1-Math.abs(setup[5])*.008)*(1-(setup[3]-5)*(w.kind==='kerb'?.018:.001)*Math.abs(w.load-1))
    const capacity=normal*w.lat*scale
    const axShare=braking?.62*braking:c.throttle&&drive>0?(w.long<.75?.4:.16)*c.throttle:0
    const ay=Math.min(Math.abs(demand)*w.load,capacity*Math.sqrt(1-axShare**2))
    const available=normal*w.long*scale*Math.sqrt(Math.max(0,1-(ay/capacity)**2))
-   const requested=braking?46*braking:drive
+   const bias=(front?setup[4]:100-setup[4])*.02
+   const diff=front?1:1+(setup[6]-50)*.008*(1-w.load)
+   const requested=braking?46*braking*bias*brakeGrip(c.brakes[i]):drive*diff
    const excess=Math.max(0,requested-available)
    w.slip=Math.min(1,Math.max(0,Math.abs(demand)/capacity-.85)+
      (braking||i>=2?excess/(normal*2):0))

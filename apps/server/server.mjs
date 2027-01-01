@@ -11,7 +11,7 @@ import {Control,rules,configure} from '../../packages/vehicle-physics/control.ts
 import {pilot} from '../../packages/vehicle-physics/driver.ts'
 import {entry} from '../../packages/track-system/catalog.ts'
 import {ridge,circuit} from '../../packages/track-system/index.ts'
-import {atmosphere,resolveWeather,roadWeather,fitForRain} from '../../packages/vehicle-physics/environment.ts'
+import {forecastRain,atmosphere,resolveWeather,roadWeather,fitForRain} from '../../packages/vehicle-physics/environment.ts'
 import {defaults,version,paints} from '../../packages/networking/protocol.ts'
 
 import {records,validate} from './records.mjs'
@@ -108,7 +108,7 @@ class Race extends Room{
  if(type==='input'&&this.phase==='race'&&!p.finish&&data&&typeof data==='object'){
  for(const [key,min,max] of [['turnRate',3,9],['centerRate',4,12],['speedCurve',.75,1.3],['maxLock',25,34],['ackermann',0,1]])
    if(Number.isFinite(data[key]))p.car[key]=Math.max(min,Math.min(max,data[key]))
- p.control={steer:clamp(data.steer,-1),gas:clamp(data.gas),brake:clamp(data.brake)}
+ p.control={boost:data.boost===true,steer:clamp(data.steer,-1),gas:clamp(data.gas),brake:clamp(data.brake)}
  p.last=now
  if(p.car.lane<0){p.car.autoLimit=data.autoLimit===true}
  if(!p.info.auto&&['up','down'].includes(data.cmd)||['drive','neutral','reverse','reset'].includes(data.cmd))p.car.command(data.cmd)
@@ -165,6 +165,10 @@ class Race extends Room{
  const finished=[...this.players.values()].filter(p=>p.finish).length
  field.filter(c=>!c.retired).sort((a,b)=>progress(b)-progress(a)).forEach((c,i)=>{c.raceRank=i+1+finished;c.elapsed=this.elapsed})
  if(this.config.weather===7){const {rain,cloud}=atmosphere(7,this.elapsed);for(const c of field)roadWeather(c,rain,this.config.hour,cloud)}
+ if(this.config.weather===7&&this.tick%120===0){
+  const future=forecastRain(7,this.elapsed)
+  for(const c of field)c.forecast=future
+ }
  traffic(field)
  this.control.update(field,this.track,this.config.rules)
  if(this.control.suspended){if(this.tick%6===0)this.snapshot();return}
@@ -178,6 +182,7 @@ class Race extends Room{
  else{
  const a=performance.now()-p.last>400?input():p.control
  const {lap,gate}=p.car
+ p.car.boost=!!a.boost
  p.car.step(a.steer,a.gas,a.brake,p.info.auto)
  try{validate(p,this.track,lap,gate,this.config,store)}
  catch(error){p.invalid=true;console.error('Lap persistence failed',error.code)}

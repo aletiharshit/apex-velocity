@@ -1,3 +1,4 @@
+import {SetupEditor} from './Engineering'
 import { useState } from "react";
 import { catalog, entry } from "../../packages/track-system/catalog.ts";
 import { type Rules } from "../../packages/vehicle-physics/control.ts";
@@ -261,6 +262,7 @@ export function Quick({
                 patch({ compound }),
               )}
             </div>
+            <SetupEditor key={v.id} id={v.id} name={c.name}/>
             <span className="wide">
               {v.weather === 8
                 ? "Recommended · Medium (forecast unknown)"
@@ -284,6 +286,7 @@ export function Quick({
               </div>
             ))}
             {toggle("Fuel consumption", v.fuel, () => patch({ fuel: !v.fuel }))}
+            {v.fuel&&<label>Starting fuel · {v.fuelPercent}% of plan<input type="range" aria-label="Starting fuel" min="70" max="120" value={v.fuelPercent} onChange={e=>patch({fuelPercent:+e.target.value})}/></label>}
             {toggle("Vehicle damage", !!v.rules.level, () =>
               rule({ level: v.rules.level ? 0 : 2 }),
             )}

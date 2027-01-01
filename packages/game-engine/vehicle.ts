@@ -89,6 +89,17 @@ export async function vehicle(s: Scene, car: TransformNode) {
       wet: pivot("Wet" + id, 0, 0, 0, wheel),
     };
   });
+  // The inboard rotor follows the upright, independently of wheel roll.
+  const rotors=hubs.map(({hub},i)=>{
+    const disc=MeshBuilder.CreateCylinder('Rotor'+i,{diameter:.325,height:.029,tessellation:32},s)
+    disc.rotation.z=Math.PI/2
+    disc.parent=hub
+    disc.position.x=(i%2?1:-1)*(i<2?.145:.19)
+    const mat=new StandardMaterial('carbon disc '+i,s)
+    mat.diffuseColor.set(.09,.085,.08)
+    disc.material=mat
+    return mat
+  })
   // Side projection in the authored shell coordinates, before hub animation.
   const graphic=new DynamicTexture('AV Works graphics',{width:mobile?1024:2048,height:mobile?512:1024},s,true)
   const g=graphic.getContext() as unknown as CanvasRenderingContext2D
@@ -235,7 +246,9 @@ export async function vehicle(s: Scene, car: TransformNode) {
     const pose=Math.max(0,c.poseTime)
     const lift=servicePose(pose*5/3.4).lift
     for (const [i,h] of hubs.entries()) {
-      h.suspension.position.y=-lift*.16+.013*(c.wheels[i].load-1)
+      const heat=ramp(c.brakes[i],490,1050)
+      rotors[i].emissiveColor.set(heat,heat*heat*.23,.018*heat)
+      h.suspension.position.y=-lift*.16+.013*(c.wheels[i].load-1)*10/(5+c.setup[3])
       h.hub.rotation.y = h.front ? -(i===0?c.leftAngle:c.rightAngle) : 0;
       h.hub.rotation.z=(i%2?1:-1)*c.suspension*.16
       for(const {w} of sets[i])w.scaling.y=w.scaling.z=1-(c.wear[i]>=1?.35:.12*c.tyres[i])

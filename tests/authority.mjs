@@ -14,7 +14,7 @@ await assert.rejects(client().joinById(code,{...opt,password:'wrong'}),/password
 const b=await client().joinById(code,opt)
 b.onMessage('lobby',()=>{})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const steered=new Set()
+const steered=new Set(),observedPower=new Set()
 const result=new Promise((resolve,reject)=>{
  const stop=setTimeout(()=>reject(Error('no finish')),140000*distance)
  for(const r of [a,b]){
@@ -25,6 +25,12 @@ const result=new Promise((resolve,reject)=>{
  }
  if(v.phase!=='race')return
  const c=v.cars.find(x=>x.id===r.sessionId)
+ for(const driver of v.cars){
+   assert.ok(driver.battery>=0&&driver.battery<=4000)
+   assert.ok(driver.brakes.length===4&&driver.brakes.every(Number.isFinite))
+   if(driver.power>0&&driver.id===a.sessionId&&driver.battery<4000)observedPower.add(r.sessionId)
+   if(driver.id===b.sessionId)assert.equal(driver.power,0)
+ }
  if(Math.abs(c.rack)>.025&&c.speed>4&&c.service<0){
    assert.ok(c.leftAngle*c.rack>0&&c.rightAngle*c.rack>0)
    assert.ok(c.wheels.length===4&&c.wheels.every(w=>Number.isFinite(w.roll)&&Number.isFinite(w.omega)))
@@ -37,7 +43,7 @@ const result=new Promise((resolve,reject)=>{
  const angle=Math.atan2(target.x-c.x,target.z-c.z)-c.heading
  const gap=ridge.pit.boxes[c.slot]-c.lane
  const speed=branch?(c.stops?11:Math.min(r===a?12:9,Math.sqrt(Math.max(0,10*(gap-.6))))):20
- r.send('input',{steer:Math.sin(angle)*3,gas:c.speed<speed?1:0,brake:c.speed>speed+.1?1:0,speed:999,lap:900,finish:1,x:8000})
+ r.send('input',{boost:r===a,battery:999999,steer:Math.sin(angle)*3,gas:c.speed<speed?1:0,brake:c.speed>speed+.1?1:0,speed:999,lap:900,finish:1,x:8000})
  })
  }
 })
@@ -52,6 +58,7 @@ a.send('ready','AV-01');b.send('ready','AV-01');await wait(250)
 a.send('start');a.send('settings',{laps:100})
 const frame=await result
 assert.equal(steered.size,2)
+assert.equal(observedPower.size,2)
 assert.ok(frame.cars.every(c=>c.finish>50&&c.lap===distance+1&&c.best>50))
 assert.ok(frame.cars.every(c=>c.stops===1&&c.compound===(c.id===a.sessionId?0:2)))
 console.log(frame.cars.map(c=>[c.rank,c.finish,c.hits]))

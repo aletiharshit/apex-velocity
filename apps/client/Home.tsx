@@ -1,3 +1,4 @@
+import {SetupEditor} from './Engineering'
 import { useState, useEffect, useRef } from "react";
 import { teams, finishes, teamOf } from "./session";
 import { paints } from "../../packages/networking/protocol.ts";
@@ -19,7 +20,7 @@ export function Home({
   backend,
   paint,
   save,
-  track,
+  track,circuitId,
   best,
   auto,
 }: {
@@ -28,6 +29,7 @@ export function Home({
   paint: number;
   save: (n: number) => void;
   track: string;
+  circuitId:string;
   best: string;
   auto: boolean;
 }) {
@@ -64,7 +66,7 @@ export function Home({
         >
           AV–01　 /　 {teams[teamOf(color)]}　 ·　 {finishes[color]}
         </div>
-        <div className="rack">
+        <div className="rack"><SetupEditor id={circuitId} name={track}/>
           <div>
             Drag to rotate　 /　 Zoom{" "}
             <input

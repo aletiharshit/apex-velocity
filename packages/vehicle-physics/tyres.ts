@@ -5,16 +5,18 @@ const optimum=[96,90,86,77,69]
 const life=[16000,24000,35000,19000,16500]
 export function health(w:number){return w>=1?0:Math.ceil((1-w)*100-1e-10)||1}
 export function pressure(c:Car,i:number){
- return (i<2?24:22)*((c.temp[i]+273)/363)*(1-.78*c.mechanical*c.tyres[i])
+ return ((i<2?24:22)+c.setup[5])*((c.temp[i]+273)/363)*(1-.78*c.mechanical*c.tyres[i])
 }
-export function tyreGrip(c:Car){
- const heat=c.temp.reduce((a,b)=>a+b)/4
+export function thermalGrip(compound:number,heat:number){
+ return 1-Math.min(.19,Math.max(0,Math.abs(heat-optimum[compound])-10)*.0035)
+}
+export function tyreGrip(c:Car,thermal=true){
  const worst=Math.max(...c.wear)
  const dry=[1.045,1,.96,.86,.76][c.compound],wet=[.61,.6,.57,.85,.95][c.compound]
  const water=c.water<0?Number(c.wet):c.water
  const inter=c.compound===3?.45*water*(1-water):0
  return (dry+(wet-dry)*water+inter)*
- (1-.18*worst-.29*worst**3)*(1-Math.min(.19,Math.max(0,Math.abs(heat-optimum[c.compound])-10)*.0035))
+ (1-.18*worst-.29*worst**3)*(thermal?thermalGrip(c.compound,(c.temp[0]+c.temp[1]+c.temp[2]+c.temp[3])*.25):1)
 }
 export function degrade(c:Car,dt:number,v:number,lateral:number,braking:number,gas:number,offset:number,width:number){
  const compound=c.compound,km=v*dt/1000
@@ -28,7 +30,7 @@ export function degrade(c:Car,dt:number,v:number,lateral:number,braking:number,g
  const lock=front?Math.max(0,braking+.3*slip-.87+c.wear[i]*.22):0
  const spin=front?0:Math.max(0,gas+slip*.32-.8+c.wear[i]*.2)*Math.max(0,1-v/55)
  const stress=gas*(front?.05:.26)+braking*(front?.56:.21)+slip*.38+lock+spin
- const target=road+(Math.min(1,v/26)*39+stress*27)*transfer+(!wet&&compound>=3?25:0)
+ const target=road+(Math.min(1,v/26)*39+stress*27+Math.abs(c.wheels[i].driveSlip)*11)*transfer+(!wet&&compound>=3?25:0)
  c.temp[i]+=dt*(target-c.temp[i])/[17,23,29,18,14][compound]
  if(!c.degradation)continue
  const heat=Math.max(0,c.temp[i]-optimum[compound])/40

@@ -1,3 +1,4 @@
+import {brakes,motor,setups,wakes} from './systems.ts'
 import {wheel,steering,contactForces,rollWheels,centre} from './handling.ts'
 import {degrade,reason,tyreGrip} from "./tyres.ts"
 import { ridge, type Circuit } from "../track-system/index.ts";
@@ -17,6 +18,7 @@ export type Command='reset'|'up'|'down'|'neutral'|'reverse'|'drive'
 export const compounds=['Soft','Medium','Hard','Intermediate','Full wet']
 // Stable grid slots share a bay after five entries.
 export function traffic(cars:Car[]){
+ wakes(cars)
  cars.forEach((c,i)=>{if(c.slot<0)c.slot=i%5})
  const queue=cars.filter(c=>c.lane>=0&&!c.removed).sort((a,b)=>b.lane-a.lane)
  for(const c of cars){c.queue=false;c.blocked=false}
@@ -155,8 +157,9 @@ export class Car {
  plan(n:number,repair=false){
  if(!this.retired&&this.service<0&&!this.served&&Number.isInteger(n)&&n>=-1&&n<5){this.request=n;this.repair=repair===true}
  }
- get gripFactor(){
- return tyreGrip(this)*(1-this.mechanical*(.19*this.damage+.14*this.rear+.1*this.floor+.12*this.suspension+.26*Math.max(...this.tyres)))
+ get gripFactor(){return tyreGrip(this)*this.conditionGrip}
+ get conditionGrip(){
+ return (1-this.mechanical*(.19*this.damage+.14*this.rear+.1*this.floor+.12*this.suspension+.26*Math.max(...this.tyres)))
  }
  // A stopped service is the only state that locks the controls.
  serviceStep(){
@@ -179,6 +182,10 @@ export class Car {
   wheels=Array.from({length:4},wheel)
   drivenSpin=0
   fuel:number|null=null
+  setup=setups.Balanced.slice()
+  brakes=[250,250,250,250]
+  battery=4000;usedEnergy=0;energyLap=1;power=0;boost=false;saveFuel=false;wake=0
+  forecast=-1
   leftAngle=0;rightAngle=0;slip=0;throttle=0;braking=0
   turnRate=7;centerRate=9;speedCurve=1;steeringRatio=5;maxLock=32;ackermann=1;rack=0;turnYaw=0;longAccel=0
   steer = 0;
@@ -207,7 +214,8 @@ export class Car {
    this.gear=next;this.cut=by>0?.047:.067;this.lock=.18
   }
   step(input:number,gas:boolean|number,brake:boolean|number,auto=true){
-    this.throttle=this.braking=0
+    this.power=0;this.throttle=this.braking=0
+    if(this.service>=0||this.choosing||this.capturing)brakes(this,dt,0)
     if(this.choosing||this.service>=0||this.capturing||this.retired){
       centre(this)
       if(!this.retired)this.rpm+=(4000-this.rpm)*.08
@@ -274,7 +282,7 @@ export class Car {
         if(pit.divided(along)&&v>pit.limit/3.6+.28&&!this.speeding){if(this.penalties)this.penalty+=5;this.speeding=true}
       }
     }
-    const throttle=this.limiter&&v>=pit.limit/3.6?0:Number(gas)
+    const throttle=this.limiter&&v>=pit.limit/3.6?0:Number(gas)*(this.saveFuel&&this.fuel!==null?.74:1)
     const braking=Math.max(Number(brake),this.limiter&&v>pit.limit/3.6+.07?.68:0)
     const rpm=revs(this.gear,v)
     if(auto&&this.gear>0){
@@ -292,8 +300,10 @@ export class Car {
     if(this.fuel!==null)this.fuel=Math.max(0,this.fuel-dt*(.00035+v*(.00011+.00025*throttle)))
     const thrust=this.cut||spinRPM>=15000?0:throttle*torque(this.rpm)*drive(this.gear)*.94/.36
     const coast=(1-throttle)*Math.min(4,drive(this.gear)*.126)
-    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,thrust*(1-this.engine*this.mechanical*.65)/(800+(this.fuel??0)),braking,surface.distance)
-    this.speed=Math.max(0,v+dt*(accel-.00085*v*v-resistance-coast))
+    const {lateral,accel,resistance}=contactForces(this,this.#track,dt,demand,(thrust+motor(this,dt))*(1-this.engine*this.mechanical*.65)/(800+(this.fuel??0)),braking,surface.distance)
+    brakes(this,dt,braking?-accel:0)
+    const drag=.00085*(1+(this.setup[0]-5)*.008+(this.setup[1]-5)*.018)*(1-.24*this.wake)
+    this.speed=Math.max(0,v+dt*(accel-drag*v*v-resistance-coast))
     degrade(this,dt,v,lateral,braking,throttle,Math.abs(surface.offset),surface.apron&&surface.offset>0?surface.right:surface.width)
     if(this.checkFailure())return
     this.heading+=dt*this.yaw;this.yaw*=.979

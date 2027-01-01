@@ -2,22 +2,22 @@ import {fleet} from './fleet.ts'
 import {approach,workEnd} from '../vehicle-physics/index.ts'
 import {approachPath} from './apron.ts'
 import {handoff,wheelTravel,servicePose} from './service.ts'
-import {TransformNode,PBRMaterial,Color3,SerializationHelper} from '@babylonjs/core'
+import {TransformNode,PBRMaterial,StandardMaterial,Color3,SerializationHelper} from '@babylonjs/core'
 import type {Circuit} from '../track-system/index.ts'
 import {paints} from '../networking/protocol.ts'
-export type Rival={wheels?:{roll:number,load:number}[],rack?:number,leftAngle?:number,rightAngle?:number,rpm?:number,gear?:number,speed?:number,throttle?:number,braking?:number,retired?:boolean,event?:number,impact?:number,unplanned?:boolean,ghost?:number,slot?:number,id:string,x:number,z:number,index:number,heading:number,color:number,spin:number,steer:number,compound?:number,request?:number,service?:number,repair?:boolean}
+export type Rival={brakes?:number[],wheels?:{roll:number,load:number}[],rack?:number,leftAngle?:number,rightAngle?:number,rpm?:number,gear?:number,speed?:number,throttle?:number,braking?:number,retired?:boolean,event?:number,impact?:number,unplanned?:boolean,ghost?:number,slot?:number,id:string,x:number,z:number,index:number,heading:number,color:number,spin:number,steer:number,compound?:number,request?:number,service?:number,repair?:boolean}
 export function grid(car:TransformNode,layout:Circuit){
- const nodes=new Map<string,{root:TransformNode,paint:PBRMaterial,parts:TransformNode[]}>()
+ const nodes=new Map<string,{root:TransformNode,paint:PBRMaterial,discs:StandardMaterial[],parts:TransformNode[]}>()
  const red=car.getChildMeshes().find(m=>m.material?.name==='Rosso')!.material as PBRMaterial
  const palette=paints.map(c=>Color3.FromHexString(c).toLinearSpace())
  let distant:ReturnType<typeof fleet>|undefined
  const poses=new Map<string,{x:number,z:number,heading:number}>()
- const pool:Array<{root:TransformNode,paint:PBRMaterial,parts:TransformNode[]}>=[]
+ const pool:Array<{root:TransformNode,paint:PBRMaterial,discs:StandardMaterial[],parts:TransformNode[]}>=[]
  function release(id:string){
    const rig=nodes.get(id)!
    nodes.delete(id)
    if(pool.length<3){rig.root.setEnabled(false);pool.push(rig)}
-   else{rig.root.dispose();rig.paint.dispose()}
+   else{rig.root.dispose();rig.paint.dispose();for(const disc of rig.discs)disc.dispose()}
  }
  const update=(others:Rival[],color=0,viewer:{x:number,z:number}=car.position)=>{
  const k=1-Math.exp(-car.getScene().getEngine().getDeltaTime()*.025)
@@ -53,8 +53,16 @@ export function grid(car:TransformNode,layout:Circuit){
  const paint=SerializationHelper.Instanciate(()=>new PBRMaterial('paint-'+p.id,car.getScene()),red)
  red.clearCoat.copyTo(paint.clearCoat)
  paint.name=paint.id='paint-'+p.id
- for(const m of root.getChildMeshes())if(m.material===red)m.material=paint
- v={root,paint,parts:root.getChildTransformNodes().filter(n=>
+ const discs:StandardMaterial[]=[]
+ for(const m of root.getChildMeshes()){
+   if(m.material===red)m.material=paint
+   else if(m.material instanceof StandardMaterial&&m.material.name.startsWith('carbon disc ')){
+     const index=Number(m.material.name.slice(-1))
+     discs[index]=m.material.clone('rival disc '+index)!
+     m.material=discs[index]
+   }
+ }
+ v={root,paint,discs,parts:root.getChildTransformNodes().filter(n=>
    /(?:Replacement|(?:Wheel|Suspension|Wet|Slick)[FR][LR]|HubF[LR]|Yoke|Driver)$/.test(n.name))}
  for(const part of v.parts){
  if(part.name.endsWith('Replacement'))part.setEnabled(false)
@@ -64,6 +72,11 @@ export function grid(car:TransformNode,layout:Circuit){
  }
  const opacity=(p.ghost??0)>0?.55:1
  if(v.root.metadata!==opacity){v.root.metadata=opacity;for(const mesh of v.root.getChildMeshes())mesh.visibility=opacity}
+ for(let i=0;i<v.discs.length;i++){
+   const u=Math.min(1,Math.max(0,((p.brakes?.[i]??0)-490)/560))
+   const heat=u*u*(3-2*u)
+   v.discs[i]?.emissiveColor.set(heat,heat*heat*.23,.018*heat)
+ }
  v.paint.albedoColor=palette[p.color]
  v.root.position.set(pos.x,ground.y,pos.z)
  v.root.rotation.set(ground.pitch,pos.heading,0)

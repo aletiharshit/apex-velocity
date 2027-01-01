@@ -214,3 +214,22 @@ Fresh wet comparisons show no consistent speedup. WebGPU averaged
 29.2 FPS in the fresh wet run versus 59.7 after dry. Repeat on a controlled
 host with OS and GPU tracing. Physical mobile and discrete GPU targets
 have not been validated.
+
+## Phase 3–4 short regression check
+
+Same Iris Xe host, Chrome WebGL 2 High fixed 1120 × 630, Ridge afternoon
+P20/20. One 45 s moving sample per case per build using tests/endurance.mjs
+--fixed --gl with SECONDS_PER_CASE=45. Dry followed by heavy rain.
+
+| Version | Weather | FPS | 1% low | P95 / P99 ms | Peak sampled JS MiB |
+|---|---|---:|---:|---:|---:|
+| 10e2b40 | Dry | 29.7 | 11.3 | 40.8 / 50.8 | 182 |
+| 3–4 | Dry | 29.6 | 10.6 | 40.5 / 48.9 | 181 |
+| 10e2b40 | Wet | 29.6 | 14.8 | 45.8 / 54.9 | 209 |
+| 3–4 | Wet | 29.6 | 14.5 | 47.9 / 57.3 | 202 |
+
+Mean simulation cost changed from 1.8/1.8 to 2.0/1.9 ms dry/wet.
+Mean render callbacks stayed near 10.8/11.5 ms. Wet runs both included
+eight slow samples. Unit tests overlapped part of the new run. No causal
+conclusion about tail latency or sustained performance. Retain WebGPU
+with GL fallback pending controlled repeat testing on multiple devices.
