@@ -85,3 +85,40 @@ nearby car counts. The CPU samples include road projection, vehicle steps,
 active mesh evaluation, animation seeks and intermittent garbage collection.
 The short samples do not isolate GPU time. Next compare replayed poses and
 measure physics catch-up time per frame separately from GPU submission.
+
+## Phase 2 • moving grid and GPU apron batches
+
+Local Chrome, Ridge P20/20, Intel Iris Xe host. Use GAME_URL set to the
+loopback server and run `node tests/grid20.mjs --fixed --native --timings --follow`.
+Add `--default-backend` for the default engine, WebGPU on this host. The
+optional `--meshes` flag with timings inspects active material batches.
+The timings option instruments the local minified loop only. Breakdown
+entries are mean input and simulation ms, fixed steps per frame, draw
+callback ms and total callback ms. These are CPU wall times including
+possible waits, not GPU timestamp queries.
+
+The harness holds throttle through two moving samples in each condition.
+Each sample warms for 12 frames and measures 48 at 1120 × 630. The second
+sample starts later on the straight. Speeds, traffic and visible scenery
+vary with frame pacing. No paused frames are included in this table.
+
+| Candidate | Weather | First FPS | Follow FPS | First / follow p95 ms |
+|---|---|---:|---:|---:|
+| 241f11b WebGL 2 | Dry | 7.9 | unmeasured | 463 / — |
+| 241f11b WebGL 2 | Heavy rain | 21.7 | unmeasured | 100 / — |
+| WebGL 2 | Dry | 44.3 | 30.0 | 33 / 83 |
+| WebGL 2 | Heavy rain | 32.0 | 18.3 | 50 / 67 |
+| WebGL 2 repeat | Dry | 35.6 | 23.8 | 50 / 130 |
+| WebGL 2 repeat | Heavy rain | 30.0 | 20.4 | 50 / 67 |
+| WebGPU | Dry | 11.8 | 15.8 | 200 / 112 |
+| WebGPU | Heavy rain | 25.3 | 10.7 | 67 / 179 |
+
+No stable 30 FPS pass. In the repeat, 45 then 39 dry frames and 38 then
+22 wet frames out of 48 took at most 34 ms. Timing varies substantially on
+this host. In particular the second baseline launch recorded 6.3 FPS dry.
+Separate experiments partitioning the track mesh and filtering the wet
+mirror list were discarded after worse results. Scene mesh count at the
+dry grid fell from 897 to 642 with the shared crew batches. Visible crew
+geometry can still exceed 600k triangles. Follow-up needs long controlled
+replays and separate GPU timings for reflections, skinning and shadows.
+Physical mobile performance and sustained laps remain unverified.

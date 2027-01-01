@@ -55,3 +55,6 @@ The new Ridge spectators, structure details, relief and AV sidepod graphics are 
 Phase 2 grid update uses original procedural wheel, aero and bridge geometry
 and runtime simplifications of the existing AV01 assets under their existing
 terms. No additional external models, textures or recordings.
+
+The runtime pit pose textures reuse the existing ReadyOperator and
+ReadyHandler assets under their existing terms. No external assets added.

@@ -4,6 +4,29 @@ import {Car} from '../packages/vehicle-physics/index.ts'
 import {contactForces} from '../packages/vehicle-physics/handling.ts'
 import {ridge} from '../packages/track-system/index.ts'
 
+test('reuse road samples only with unchanged pose and segment window',()=>{
+  const calls:number[][]=[]
+  const car=new Car({...ridge,project(x,z,hint){
+    calls.push([x,z,hint??-1])
+    return ridge.project(x,z,hint)
+  }})
+  car.speed=5
+  const advance=()=>{
+    calls.length=0
+    car.step(0,true,false)
+    assert.ok(calls.length>0)
+    return calls.length
+  }
+  advance()
+  const warm=advance()
+  car.x+=.1
+  assert.equal(advance(),warm+1)
+  car.z+=.1
+  assert.equal(advance(),warm+1)
+  car.index=(car.index+1)%ridge.N
+  assert.equal(advance(),warm+1)
+})
+
 test('interior tyre fast path preserves wheel contacts and combined forces',()=>{
   const fast=new Car(ridge),reference=new Car(ridge)
   let inside=0,outside=0

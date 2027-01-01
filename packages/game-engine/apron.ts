@@ -1,4 +1,4 @@
-import {Color3,Frustum,Matrix,Mesh,LoadAssetContainerAsync,MeshBuilder as B,PBRMaterial,Scene,TransformNode} from '@babylonjs/core'
+import {type AssetContainer,BakedVertexAnimationManager,RawTexture,Texture,Color3,Frustum,Matrix,Mesh,LoadAssetContainerAsync,MeshBuilder as B,PBRMaterial,Scene,TransformNode} from '@babylonjs/core'
 import type {Circuit} from '../track-system/index.ts'
 import {approach,workEnd,type Car} from '../vehicle-physics/index.ts'
 import {paints} from '../networking/protocol.ts'
@@ -28,6 +28,68 @@ export function approachPath(i:number,u:number){
  }
 }
 
+// Sample the same Ready clips used by the CPU path. A texel row holds
+// one complete skeleton, including Babylon's extra identity transform.
+// Use 120 samples per clip second so motions retain sub-frame precision.
+const samples=600
+function crewBatch(s:Scene,container:AssetContainer,crew:TransformNode,suit:PBRMaterial,textures:Map<AssetContainer,RawTexture>){
+ const person=container.instantiateModelsToScene(undefined,false,{doNotInstantiate:true})
+ const rig=person.skeletons[0],clip=person.animationGroups[0]
+ const parts=person.rootNodes.flatMap(r=>r.getChildMeshes()).filter((m):m is Mesh=>m instanceof Mesh&&m.skeleton===rig)
+ let texture=textures.get(container)
+ if(!texture){
+   const stride=(rig.bones.length+1)*16
+   const poses=new Float32Array((samples+1)*stride)
+   clip.start(false);clip.pause()
+   for(let i=0;i<=samples;i++){
+     clip.goToFrame(clip.from+i*(clip.to-clip.from)/samples)
+     rig.prepare(true)
+     poses.set(rig.getTransformMatrices(parts[0]),i*stride)
+   }
+   clip.stop()
+   texture=RawTexture.CreateRGBATexture(poses,stride/4,samples+1,s,false,false,Texture.NEAREST_SAMPLINGMODE,1)
+   textures.set(container,texture)
+ }
+ const manager=new BakedVertexAnimationManager(s)
+ manager.texture=texture
+ const matrices=new Float32Array(19*16),frames=new Float32Array(19*4)
+ // Both material primitives use the same GLB root conversion. Conjugate
+ // each operator pose so the parent team placement applies exactly once.
+ const basis=parts[0].computeWorldMatrix(true).clone(),inverse=Matrix.Invert(basis)
+ const temp=Matrix.Identity(),local=Matrix.Identity()
+ for(const root of person.rootNodes)root.parent=crew
+ for(const mesh of parts){
+   if(mesh.material?.name==='CrewSuit')mesh.material=suit
+   mesh.bakedVertexAnimationManager=manager
+   mesh.thinInstanceSetBuffer('matrix',matrices,16,false)
+   mesh.thinInstanceSetBuffer('bakedVertexAnimationSettingsInstanced',frames,4,false)
+   mesh.setEnabled(false)
+ }
+ let count=0
+ return {
+   add(x:number,z:number,yaw:number,frame:number){
+     Matrix.RotationYToRef(yaw,local)
+     local.setTranslationFromFloats(x,0,z)
+     basis.multiplyToRef(local,temp)
+     temp.multiplyToRef(inverse,local)
+     local.copyToArray(matrices,count*16)
+     frames[count*4]=frames[count*4+1]=Math.round(frame*samples/5)
+     count++
+   },
+   flush(){
+     for(const mesh of parts){
+       mesh.setEnabled(count>0)
+       if(!count)continue
+       mesh.thinInstanceCount=count
+       mesh.thinInstanceBufferUpdated('matrix')
+       mesh.thinInstanceBufferUpdated('bakedVertexAnimationSettingsInstanced')
+       mesh.thinInstanceRefreshBoundingInfo(false)
+     }
+     count=0
+   }
+ }
+}
+
 export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(text:string,w:number,h:number,x:number,y:number,z:number,parent:TransformNode)=>void){
  const [gun,hands]=await Promise.all(['Operator','Handler'].map(role=>LoadAssetContainerAsync('/models/Ready'+role+'.glb',s)))
  const dark=new PBRMaterial('Equipment',s)
@@ -35,6 +97,10 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
  const planes=Frustum.GetPlanes(Matrix.Identity())
  const viewProjection=Matrix.Identity()
  const ready=Array.from({length:19},(_,i)=>approachPath(i,0))
+ const textures=new Map<AssetContainer,RawTexture>()
+ const caps=s.getEngine().getCaps()
+ const bake=caps.textureFloat&&caps.maxVertexTextureImageUnits>0&&caps.maxVertexAttribs>=12
+ const warmup:Mesh[]=[]
  const teams=layout.pit.portals.map((p,j)=>{
    const root=new TransformNode('Team '+j,s)
    root.parent=track
@@ -99,14 +165,23 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
    root.position.set(p.x,p.y+.02,p.z)
    root.rotation.y=Math.atan2(p.tx,p.tz)
    const crew=new TransformNode('Apron staff',s);crew.parent=root
+   const operators=bake?crewBatch(s,gun,crew,suit,textures):null
+   const handlers=bake?crewBatch(s,hands,crew,suit,textures):null
    const people=Array.from({length:19},(_,i)=>{
      const group=new TransformNode('Operator '+i,s);group.parent=crew
+     if(bake)return {group,clip:null}
      const person=(i<12&&i%3===0?gun:hands).instantiateModelsToScene(undefined,false,{doNotInstantiate:true})
      for(const r of person.rootNodes)r.parent=group
      for(const m of group.getChildMeshes())if(m.material?.name==='CrewSuit')m.material=suit
      const clip=person.animationGroups[0];clip.start(false);clip.pause()
      return {group,clip}
    })
+
+   // Compile the actual material variants on the grid, before the
+   // first pass by the garages. No extra render or camera movement.
+   if(bake)for(const mesh of root.getChildMeshes()){
+     if(mesh instanceof Mesh&&mesh.material)warmup.push(mesh)
+   }
 
    // A conservative sphere encloses the waiting line and all tools.
    const centre=root.position
@@ -140,12 +215,22 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
      const moving=age>0
      const u=smooth(age/(approach-.36))
      const settling=smooth((age-approach+.36)/.36)
+     const cos=Math.cos(root.rotation.y),sin=Math.sin(root.rotation.y)
      for(const [i,{group,clip}] of people.entries()){
+       if(t<0){
+         // The team sphere intersects the view even when most operators
+         // stand behind the camera. Keep a generous full-height margin.
+         const here=ready[i]
+         const x=centre.x+here.x*cos+here.z*sin
+         const z=centre.z-here.x*sin+here.z*cos
+         const inView=planes.every(({normal:n,d})=>n.x*x+n.y*(centre.y+1)+n.z*z+d>=-2.5)
+         if(!inView){group.setEnabled(false);lastIdle[i]=-1;continue}
+       }
        // Phase the existing distant 6 Hz idle updates across the team.
        // Never sample active work or nearby crew at a reduced cadence.
        const phase=((i*11+j*7)%19)/19
        const clock=distance>43?(Math.floor(now*6+phase)-phase)/6:now
-       if(t<0&&clock===lastIdle[i])continue
+       if(!bake&&t<0&&clock===lastIdle[i])continue
        lastIdle[i]=t<0?clock:-1
        const kneel=i<12&&i%3===0?settling:0
        const wing=i>=17
@@ -163,11 +248,19 @@ export async function apron(s:Scene,track:TransformNode,layout:Circuit,sign:(tex
        const repairPose=fixing?smooth((t-approach-2.76)/.38)*(1-smooth((t-approach-5.7)/.4)):0
        const frame=!moving?2.1+(time*.49)%2.8:repairPose?1-repairPose:kneel>0?1-kneel:
          age>=approach-.36?2.1+(time*.49)%2.8:1+(path.travel/1.42)%1
-       clip.goToFrame(clip.from+frame*(clip.to-clip.from)/5)
+       if(clip)clip.goToFrame(clip.from+frame*(clip.to-clip.from)/5)
+       else (i<12&&i%3===0?operators:handlers)!.add(path.x,path.z,group.rotation.y,frame)
      }
+     operators?.flush()
+     handlers?.flush()
    }
  })
  return (c:Car,others:Rival[],menu:boolean,detail:number)=>{
+   if(!menu&&!c.started&&warmup.length){
+     // Issue a small number of requests per countdown frame. A pending
+     // shader can finish asynchronously through normal Babylon loading.
+     for(let n=0;n<4&&warmup.length;n++)warmup.pop()!.isReady(true)
+   }
    const camera=s.activeCamera!
    camera.getViewMatrix().multiplyToRef(camera.getProjectionMatrix(),viewProjection)
    Frustum.GetPlanesToRef(viewProjection,planes)

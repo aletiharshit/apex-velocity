@@ -22,6 +22,7 @@ import {
   HemisphericLight,
   DirectionalLight,
   ShadowGenerator,
+  type AbstractMesh,
   MeshBuilder as B,
   TransformNode,
   PBRMaterial,
@@ -51,6 +52,17 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
   const e = await engine(),
     s = new Scene(e),
     cam = new FreeCamera("view", new V(), s);
+  // Babylon normally asks even disabled skinned meshes whether they
+  // are ready before checking visibility. Filter disabled garage rigs,
+  // spares and inactive service hardware before that per-mesh work.
+  const candidates={data:[] as AbstractMesh[],length:0}
+  s.getActiveMeshCandidates=()=>{
+    let count=0
+    for(const mesh of s.meshes)if(mesh.isEnabled())candidates.data[count++]=mesh
+    candidates.data.length=candidates.length=count
+    return candidates
+  }
+  s.skipPointerMovePicking=true
   cam.minZ = 0.04;
   cam.maxZ = 1500;
   const fill=new HemisphericLight("sky",new V(0,1,0),s)
@@ -153,7 +165,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
     return panel;
   }
   sign("A P E X", 1.16, 0.127, 0, 0.873, -2.455, car);
-  for(const [dist,title] of [[0,"PIT  ›"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
+  for(const [dist,title] of [[0,"PIT  â€º"],[layout.pit.split,String(layout.pit.limit)],[layout.pit.merge,"EXIT"]] as const){
     const p=segments[layout.pit.at.findIndex(d=>d>=dist)]
     const offset=layout.pit.outer(dist)-.35
     sign(title,1.95,.88,p.x+p.tz*offset,p.y+1.85,p.z-p.tx*offset,track)
@@ -525,7 +537,7 @@ export async function create(canvas: HTMLCanvasElement, layout:Circuit=ridge) {
       reflection?.(menu?0:rain,reflectionBudget?detail:0)
       const servicing=!menu&&c.service>=0
       const cinematic=servicing&&serviceCam
-      updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu);
+      updateCar(c, !menu && cockpit&&!cinematic, mode === 2 && menu,!menu&&!cockpit&&!rear&&!cinematic&&view===0);
       const ratio = e.getAspectRatio(cam);
       cam.fov = menu ? 0.59 : ratio < 1 ? 1.24 : 0.98;
       if (menu) {

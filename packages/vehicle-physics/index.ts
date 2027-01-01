@@ -35,6 +35,13 @@ export function traffic(cars:Car[]){
  }
 }
 export class Car {
+ // The last post-step road query is usually the next pre-step query.
+ // Cache only identical coordinates AND search windows. A contact,
+ // recovery, pit alignment or index change will miss automatically.
+ #surface?:ReturnType<Circuit['project']>
+ #surfaceX=NaN
+ #surfaceZ=NaN
+ #surfaceIndex=-1
  degradation=true;tyreMetres=0;assist=false;autoLimit=false;manualLane=false;unplanned=false;served=false
  failure='';dnfLap=0;dnfRank=0;dnfTime=0;raceRank=1;elapsed=0
  checkFailure(){
@@ -217,7 +224,10 @@ export class Car {
     this.cut=Math.max(0,this.cut-dt);this.lock=Math.max(0,this.lock-dt)
     if(!this.started&&!gas){steering(this,input,dt);return}
     this.started=true;this.time+=dt
-    const v=this.speed,reverse=this.gear<0,surface=project(this.x,this.z,this.index),off=Math.abs(surface.offset)>surface.width&&!(surface.apron&&surface.offset>0)
+    const v=this.speed,reverse=this.gear<0
+    const surface=this.#surface&&this.#surfaceIndex===this.index&&this.x===this.#surfaceX&&this.z===this.#surfaceZ
+      ?this.#surface:project(this.x,this.z,this.index)
+    const off=Math.abs(surface.offset)>surface.width&&!(surface.apron&&surface.offset>0)
     const at=this.#track.pit.at[this.index]
     const pit=this.#track.pit
     const along=at+(this.x-surface.x)*surface.tx+(this.z-surface.z)*surface.tz
@@ -299,6 +309,10 @@ export class Car {
     this.x+=direction*Math.sin(this.heading)*this.speed*dt
     this.z+=direction*Math.cos(this.heading)*this.speed*dt
     const s = project(this.x, this.z,this.index);
+    this.#surface=s
+    this.#surfaceX=this.x
+    this.#surfaceZ=this.z
+    this.#surfaceIndex=this.index
     // Preserve the side occupied before this substep when crossing the divider.
     const inside=s.divider&&surface.offset>10
     const lo=inside?10.15:-s.wall,hi=s.divider&&!inside?9.85:s.right

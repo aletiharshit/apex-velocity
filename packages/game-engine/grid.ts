@@ -50,7 +50,8 @@ export function grid(car:TransformNode,layout:Circuit){
  const root=car.clone('guest-'+p.id,null)!
  const paint=red.clone('paint-'+p.id)!
  for(const m of root.getChildMeshes())if(m.material===red)m.material=paint
- v={root,paint,parts:root.getChildTransformNodes()}
+ v={root,paint,parts:root.getChildTransformNodes().filter(n=>
+   /(?:Replacement|(?:Wheel|Suspension|Wet|Slick)[FR][LR]|HubF[LR]|Yoke|Driver)$/.test(n.name))}
  for(const part of v.parts){
  if(part.name.endsWith('Replacement'))part.setEnabled(false)
  if(/Wheel[FR][LR]$/.test(part.name)){part.position.setAll(0);part.setEnabled(true)}

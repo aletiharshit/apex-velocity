@@ -31,3 +31,15 @@ before applying the team transform. Waiting crews use a conservative 14 m
 camera-frustum sphere and stagger existing distant idle samples. Active
 visitors bypass frustum rejection. No model budget, texture resolution or
 shadow setting changes. No new third-party assets.
+
+## Shared pit apron poses
+
+ReadyOperator and ReadyHandler are sampled once per scene into two float
+textures, 601 rows each covering five seconds. Per-team thin instances select
+poses at 120 Hz clip resolution and carry individual transforms and material
+colours. The main service rig remains independent. Devices without required
+vertex texture capabilities use the original CPU animation path. Countdown
+frames request readiness for up to four apron meshes at a time. Disabled
+meshes are excluded from the normal active candidate list. The chase view
+skips LCD uploads behind the helmet and updates resume on camera change.
+No graphics preset, asset resolution or simulation rate changes.

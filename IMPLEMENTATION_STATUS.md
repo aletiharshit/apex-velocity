@@ -202,3 +202,18 @@ the original server timeout. The lobby still validates the circuit version.
 Stable 30 FPS is unresolved. See PERFORMANCE_REPORT.md for mixed fixed-size
 results, slow frames and hardware. No physical phone or sustained full-grid
 lap performance certification. No new external assets.
+
+## Phase 2 • moving-grid pass
+
+GPU batches share pit apron skeletal poses. The active service rig and
+120 Hz vehicle updates remain intact. Cars reuse post-step surface data
+only at the same coordinates and segment hint. A new test checks cache
+misses after coordinate and index changes.
+
+187 automated tests passed. Local checks passed for WebGPU keyboard,
+WebGL 2 touch emulation, wheel pivots on both budgets, Soft pit release
+and rejoin, two-browser room sync and reconnection, and two authority
+clients completing a race. The countdown warmup was then checked with
+another Soft pit run and moving WebGL 2 and WebGPU grids. Production
+build passed with the existing large chunk warning. The 30–60 FPS goal
+remains open, particularly in rain and on WebGPU. See PERFORMANCE_REPORT.md.

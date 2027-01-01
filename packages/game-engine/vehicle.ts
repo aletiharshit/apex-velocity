@@ -185,7 +185,7 @@ export async function vehicle(s: Scene, car: TransformNode) {
       const mat=new StandardMaterial("sidewall",s);stripe.material=mat
       const socket=new TransformNode("Handler socket",s)
       socket.parent=root
-      return {w,mat,socket}
+      return {w,mat,socket,parts:w.getChildTransformNodes(true),wetState:undefined as boolean|undefined}
     })
   })
   const colors=["#ec2138","#f8ca25","#ffffff","#4ca847","#167ddd"].map(x=>Color3.FromHexString(x))
@@ -213,7 +213,7 @@ export async function vehicle(s: Scene, car: TransformNode) {
     last = 0,
     pitch = 0;
   let lastService=-1,lastStops=0,parkedUntil=0
-  return (c: Car, inside: boolean, wet = false) => {
+  return (c: Car, inside: boolean, wet = false, hideDisplay=false) => {
     driver.setEnabled(!inside);
     if(signal)signal.emissiveColor.set(c.water>.08&&Math.sin(c.elapsed*12)>0?5:1,.018,.003)
     const delta = Math.min(0.05, s.getEngine().getDeltaTime() / 1000);
@@ -278,12 +278,23 @@ export async function vehicle(s: Scene, car: TransformNode) {
         w.position.setAll(0)
         w.rotation.x=c.wheels[i].roll
         mat.diffuseColor=colors[compound]
-        for(const node of w.getChildTransformNodes(true))node.setEnabled(node.name.includes('Wet')?(compound>=3||wet):(node.name.includes('Slick')?compound<3&&!wet:true))
+        const assembly=sets[i][j]
+        const rain=compound>=3||wet
+        if(assembly.wetState!==rain){
+          for(const node of assembly.parts){
+            if(node.name.includes('Wet'))node.setEnabled(rain)
+            if(node.name.includes('Slick'))node.setEnabled(!rain)
+          }
+          assembly.wetState=rain
+        }
       }
     }
     yoke.position.y = 0.828;
     yoke.position.z = 0.58;
     yoke.rotation.z = Math.max(-Math.PI,Math.min(Math.PI,c.rack*c.steeringRatio));
+    // The helmet occludes the LCD in the normal rear chase shot.
+    // Refresh synchronously on the first frame of any visible view.
+    if(hideDisplay)return
     const speed = Math.round(c.speed * 3.6),
       lights = Math.floor(c.rpm / 1250);
     const key = [speed, c.gear, lights,c.lap,Math.round(c.rpm/100)].join();
